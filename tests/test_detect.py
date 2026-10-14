@@ -140,3 +140,90 @@ def test_matches_prototype_on_real_room(tmp_path):
     old = [(int(r["x"]), int(r["y"]), int(r["label"])) for r in csv.DictReader(open(PROTO / "coords" / "AAC_014.csv"))]
     assert len(new) == len(old) == 30
     assert all(a[2] == b[2] and abs(a[0] - b[0]) <= 1 and abs(a[1] - b[1]) <= 1 for a, b in zip(new, old))
+
+
+# --- recollage de fragments et complétion de grille ---------------------------------------------------------
+
+def plan_with_cut_column(lines_x, cols=5, rows=4):
+    """Grille de tables dont la colonne centrale est traversée de bout en bout par des traits verticaux (axe de cote)."""
+    img = synthetic_plan(cols, rows, size=(1000, 700))
+    d = ImageDraw.Draw(img)
+    for x in lines_x:
+        d.line((x, 60, x, 560), fill=0, width=2)
+    return img
+
+
+def test_default_options_recolle_et_complete():
+    o = Options()
+    assert o.merge is True and o.complete is True
+
+
+def test_table_coupee_en_deux_par_un_trait_est_recollee():
+    img = np.array(plan_with_cut_column([468]))          # colonne centrale x = 420..516, trait au milieu
+    assert len(detect(img, Options(merge=False, complete=False)).points) == 16   # 4 tables perdues
+    assert len(detect(img, Options(complete=False)).points) == 20                # le recollage suffit
+    assert len(detect(img, Options()).points) == 20
+
+
+def test_la_completion_seule_retrouve_une_table_dont_un_fragment_est_trop_petit_pour_etre_vu():
+    img = np.array(plan_with_cut_column([440]))          # fragment gauche de 17 px : ignoré par la détection
+    assert len(detect(img, Options(merge=False, complete=False)).points) == 16
+    assert len(detect(img, Options(complete=False)).points) == 16                # le recollage ne le voit pas
+    assert len(detect(img, Options(merge=False)).points) == 20                   # la complétion de grille, si
+
+
+def test_un_rectangle_isole_a_cote_de_la_grille_n_est_pas_une_place():
+    pil = synthetic_plan(3, 4)
+    ImageDraw.Draw(pil).rectangle((100 + 3 * 160, 100, 100 + 3 * 160 + 96, 148), outline=0, width=3)
+    det = detect(np.array(pil), Options())
+    assert len(det.points) == 12 and det.teacher_desk is not None                # pris pour le bureau, pas pour une place
+
+
+def test_complete_n_invente_pas_de_table_dans_le_vide():
+    pil = synthetic_plan(5, 4, size=(1000, 700))
+    ImageDraw.Draw(pil).rectangle((95, 95, 205, 160), fill=255)                  # on efface le contour de la table (0,0)
+    assert len(detect(np.array(pil), Options()).points) == 19
+
+
+def test_complete_ignore_les_petites_grilles():
+    from room_seat_mapper.grid import complete_grid
+    assert complete_grid(np.full((100, 100), 255, np.uint8), [], 96, 48) == []
+
+
+def test_configuration_par_defaut_fournie_avec_le_paquet(tmp_path):
+    from room_seat_mapper.batch import DEFAULT_CONFIG, load_config
+    cfg = load_config(tmp_path / "absent.json")
+    assert DEFAULT_CONFIG.exists() and cfg["BS_270"]["split"] == "y" and cfg["MA_A1_10"]["desk"] == [136, 64]
+    own = tmp_path / "rooms.json"
+    own.write_text('{"X": {"skip": "test"}}')
+    assert load_config(own) == {"X": {"skip": "test"}}   # le fichier du projet remplace la configuration par défaut
+
+
+# --- non-régression sur de vrais plans (résultats vérifiés à l'œil sur les images de contrôle) -----------------
+
+REAL = {  # salle: (places, côté de départ ou None si non vérifié)
+    "SG_0211": (56, "bottom"),   # dernière table de chaque rangée collée au mur, coupée par l'axe de cote
+    "BS_170": (50, None),
+    "BS_160": (50, None),
+    "BS_270": (36, "bottom"),    # + split : la rangée de la salle voisine (au-dessus de « T.N. ») est exclue
+    "BS_260": (36, "bottom"),    # + split : la salle du bas (sous « T.N. ») est exclue
+    "CO_021": (50, None),
+    "CM_1106": (32, None),
+    "GR_A3_32": (29, None),      # rangée coupée par une cote retrouvée ; salle du bas exclue
+    "CH_B3_30": (34, None),
+    "MA_A1_10": (26, None),      # 1 place par table (et non par chaise) ; marches d'escalier exclues
+    "AAC_231": (72, None),       # aucune fausse table dans l'escalier
+}
+
+
+@pytest.mark.parametrize("name", sorted(REAL))
+def test_vrais_plans(name):
+    from room_seat_mapper.batch import load_config
+    path = PROTO / "map" / f"{name}.jpg"
+    if not path.exists():
+        pytest.skip("prototype absent")
+    det = detect(np.array(Image.open(path).convert("L")), Options.from_config(load_config(None).get(name, {})))
+    places, start = REAL[name]
+    assert len(det.points) == places
+    if start:
+        assert det.start == start

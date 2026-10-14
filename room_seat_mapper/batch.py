@@ -40,10 +40,14 @@ def list_rooms(project: Path) -> list[str]:
     return sorted(p.stem for p in (project / "images").glob("*.jpg"))
 
 
+DEFAULT_CONFIG = Path(__file__).with_name("rooms.json")
+
+
 def load_config(path: Path | None) -> dict:
+    """Options par salle : le fichier du projet s'il existe, sinon la configuration fournie avec le paquet."""
     if path is None or not path.exists():
-        return {}
-    return json.loads(path.read_text(encoding="utf-8"))
+        path = DEFAULT_CONFIG
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
 def _now() -> str:

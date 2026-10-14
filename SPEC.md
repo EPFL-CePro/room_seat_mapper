@@ -199,6 +199,15 @@ pour que `coords/` ne contienne **que des CSV** (exigence confirmée).
    avec les CSV du prototype et des deux références.
    *État : **fait**. `detect.py`, `batch.py`, `render.py`, `cli.py` ; sur les 96 images : 65 salles traitées, 31 ignorées,
    CSV identiques à ceux du prototype (à 1 px près). Amphis à sièges/incurvés non détectés (J5).*
+   *Amélioration (revue des 65 images de contrôle) : le recollage de fragments est activé par défaut (une table coupée en deux
+   par un trait vertical/horizontal est retrouvée, fragments restreints aux rectangles blancs francs proches de la grille) et
+   `room_seat_mapper/grid.py` ajoute une **complétion de grille** : les nœuds manquants du réseau colonnes × rangées sont
+   proposés et conservés seulement si un contour de table est dessiné (4 côtés sombres, intérieur blanc) ; une colonne ou
+   rangée de plus n'est acceptée qu'avec ≥ 3 tables. Résultat : 20 salles modifiées, ≈ 93 tables retrouvées (BS_160/170/260/270, SG_0211, CO_020/021/023,
+   CM_1106, GR_A3_32, CE_1515_bas…) et ≈ 63 fausses places retirées (MA_A1_10, GC_A3_31, BS_260, GR_A3_32, CH_B3_30, CM_1113). Les réglages par salle (`split`, `desk`, `start`…) vivent dans
+   `room_seat_mapper/rooms.json`, utilisé quand le projet n'a pas son propre `rooms.json`. Non traité : tables de taille
+   différente de la majorité (INF_119, INM_200), certains sièges cachés (PO_01), côté de départ quand le bureau de l'enseignant
+   n'est pas détecté.*
 3. **J2 — Visionneuse** : liste des salles, chargement dossier/fichiers, canvas zoom/pan, affichage des points.
    *État : **fait** (lecture seule). `app/` : `npm run dev` / `build` / `test` / `e2e` (navigateur réel, `E2E_PROJECT`, `E2E_CHROME`).
    Chargement par `<input webkitdirectory>` ou fichiers (Chromium et Firefox) ; l'accès direct File System Access vient avec l'écriture (J3).*
