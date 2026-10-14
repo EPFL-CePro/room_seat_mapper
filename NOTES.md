@@ -39,6 +39,21 @@ Architecture à décider (frontend TypeScript, sans Flask) ; page web avec canva
 Source de vérité par salle : un `room.json` (image, zones, modèle, règle de numérotation, points, statut) ;
 le CSV est l'export.
 
-## Prochaine étape proposée
-Étape 1 : liste des salles + visionneuse + édition manuelle des points + renumérotation + export CSV,
-sur les images de `prototype/map/`.
+## État (14 oct. 2026)
+Jalons J0 à J5 faits (voir `SPEC.md` §10) : lot Python de détection, visionneuse, édition, numérotation guidée, amphis.
+Guide d'utilisation : `docs/UTILISATION.md`. Prochains tests : utilisation réelle sur les salles ; les défauts connus du lot
+sont listés dans `SPEC.md` (J1, « Non traité »).
+
+## À faire (prioritaire) — installation et démarrage en une commande
+Pouvoir **cloner le dépôt ou récupérer un zip**, puis tout installer et lancer l'application avec **un seul script**, sans
+connaissances techniques (équipe d'enseignants/collègues).
+- Un script de démarrage unique (ex. `start.sh`, et un équivalent Windows si besoin) qui : vérifie les prérequis et dit quoi
+  installer s'il manque quelque chose ; crée l'environnement Python et installe les dépendances (`uv` ou `venv`) ; installe
+  Node et les dépendances de `app/` (`nvm`/`.nvmrc`, `npm install`) ; prépare un dossier de travail `data/` ; lance la
+  détection si `data/rooms/` est vide ; démarre le serveur et ouvre le navigateur.
+- Réfléchir à une version sans Node chez l'utilisateur : `npm run build` produit une page statique (`app/dist`) qu'un petit
+  serveur local suffit à servir ; le zip de distribution pourrait l'embarquer déjà construite.
+- Vérifier le zip : ne pas embarquer `.venv`, `node_modules`, `data/` ; décider si les 96 images de `prototype/map/` (47 Mo)
+  en font partie. Rappel : le sélecteur de dossier du navigateur gère mal les liens symboliques (copier, ne pas lier).
+- Rappeler dans le script le navigateur recommandé (Chromium : enregistrement direct ; Firefox : export zip).
+- Documenter la procédure dans le `README.md` (section « Démarrer » : 2 ou 3 lignes).

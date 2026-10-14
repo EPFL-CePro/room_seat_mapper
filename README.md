@@ -18,5 +18,8 @@ Voir `NOTES.md` pour le contexte et le plan.
 5. Lancer le prototype (ancien) : `python prototype/room_coords.py [salle ...]`
    (écrit `prototype/coords/<salle>.csv` et `prototype/check/<salle>.jpg`).
 
+## Utiliser l'interface
+Guide complet (outils, raccourcis, numérotation, amphis, enregistrement, recettes) : [`docs/UTILISATION.md`](docs/UTILISATION.md).
+
 ## Claude Code
 Depuis le terminal de PyCharm, lancer `claude` à la racine du projet. `CLAUDE.md` donne le contexte.
