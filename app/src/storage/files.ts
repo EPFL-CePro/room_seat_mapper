@@ -73,5 +73,6 @@ export async function openFiles(items: readonly PickedFile[]): Promise<Project> 
     summaries,
     getImage: async (name) => index.get(name)?.image ?? null,
     getRoom: async (name) => rooms.get(name) ?? null,
+    writer: null,
   };
 }

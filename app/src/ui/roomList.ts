@@ -55,6 +55,24 @@ export class RoomList {
     this.render();
   }
 
+  /** Met à jour les résumés (nombre de places, statut…) en gardant filtre et sélection. */
+  refresh(rooms: RoomSummary[]): void {
+    this.rooms = rooms;
+    const counts = countByStatus(rooms);
+    [...this.filter.options].forEach((o) => {
+      const key = o.value as RoomStatus | "all";
+      o.textContent = `${key === "all" ? "Tous" : STATUS_LABELS[key]} (${counts[key]})`;
+    });
+    this.render();
+  }
+
+  /** Salle voisine dans la liste affichée (filtres appliqués), ou null en bout de liste. */
+  neighbor(name: string, delta: 1 | -1): string | null {
+    const shown = filterRooms(this.rooms, this.status, this.query);
+    const i = shown.findIndex((r) => r.name === name);
+    return shown[i + delta]?.name ?? null;
+  }
+
   select(name: string): void {
     this.selected = name;
     this.render();

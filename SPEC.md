@@ -204,8 +204,26 @@ pour que `coords/` ne contienne **que des CSV** (exigence confirmée).
    Chargement par `<input webkitdirectory>` ou fichiers (Chromium et Firefox) ; l'accès direct File System Access vient avec l'écriture (J3).*
 4. **J3 — Édition** : outils sélection/ajout/suppression, contour de la salle (`roomArea`), annuler/rétablir,
    renumérotation, statuts, écriture de `coords/` + `check/`.
+   *État : **fait**. Sélection (clic, Maj+clic, encadrement), déplacement, ajout, suppression (labels recompactés 1..N),
+   contour éditable (coins, ajout/retrait), annuler/rétablir (instantanés immuables ; un glisser = une entrée), renumérotation
+   (départ + sens), statuts (modifier une salle validée → « à vérifier »), places hors contour. Écriture : directe
+   (`rooms/`, `coords/`, `check/` ensemble ; enregistrement automatique 1,5 s et au changement de salle) sur Chromium ;
+   zip des salles modifiées sur Firefox. Écarts avec le plan initial : historique par instantanés plutôt que par commandes ;
+   la reprise du travail non exporté via IndexedDB (§8) n'est pas faite (avertissement à la fermeture à la place).
+   Tests : Vitest (modèle, historique, hit-testing, stockage, zip) + e2e navigateur (édition, zip, enregistrement direct via OPFS).*
 5. **J4 — Numérotation guidée** : ligne de départ, mode cliquer dans l'ordre.
+   *État : **fait**. Ligne de départ (L) : une flèche sur la 1re rangée fixe le côté (haut/bas si elle est plutôt horizontale,
+   gauche/droite si elle est plutôt verticale ; moitié des places où elle passe) et le sens (celui de la flèche), puis le
+   serpentin est appliqué (`startFromLine`). Cliquer dans l'ordre (O) : clic sur une place = numéro suivant, clic dans le vide =
+   nouvelle place à la suite ; Entrée ou changement d'outil/de salle valide, Retour arrière annule le dernier clic, Échap abandonne ;
+   les places non cliquées suivent dans leur ordre (`applyClickOrder`, mode `click-order`). Rangées courbes : J5.*
 6. **J5 — Amphis** : modèle de siège + `stride`, rangées courbes (`radial`), continuité à travers les allées.
+   *État : **fait, en saisie assistée** (pas de détection automatique des sièges). Outil Banc (B) : on trace du centre du 1er au
+   centre du dernier siège (nombre de sièges dessinés + « une place sur N » réglables) ; les places retenues sont posées en
+   partant du 1er siège (`benchPositions`, `addBench`), `seatModel = {kind: "bench", stride}`. Rangées courbes : choix « courbes »,
+   centre cliqué ou estimé par ajustement de cercle sur ≥ 3 places sélectionnées (`fitCircle`, `setRadial`), départ côté centre/
+   extérieur, sens horaire/antihoraire, ligne de départ également valable en courbe ; les rangées traversent les allées.
+   Non fait : détection automatique des sièges (v2, « apprendre par l'exemple »), export groupé de toutes les salles.*
 7. **v2** : zones supplémentaires, apprendre par l'exemple, relance en conservant le travail manuel,
    séparations mobiles.
 
