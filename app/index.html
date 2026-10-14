@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Room Seat Mapper</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%23d62828%27/%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="bar">
+    <h1>Room Seat Mapper</h1>
+    <label class="btn">Ouvrir un dossier
+      <input id="pick-dir" type="file" webkitdirectory hidden>
+    </label>
+    <label class="btn secondary">ou des fichiers
+      <input id="pick-files" type="file" multiple accept=".jpg,.jpeg,.png,.json" hidden>
+    </label>
+  </header>
+  <main class="layout">
+    <aside class="side" aria-label="Salles">
+      <div class="filters">
+        <input id="search" type="search" placeholder="Rechercher une salle" aria-label="Rechercher une salle">
+        <select id="status-filter" aria-label="Filtrer par statut"><option value="all">Tous (0)</option></select>
+      </div>
+      <div id="rooms" class="rooms"><p class="empty">Aucun dossier ouvert.</p></div>
+    </aside>
+    <section class="stage">
+      <div class="tools" role="toolbar" aria-label="Affichage">
+        <button id="zoom-out" type="button" aria-label="Zoom arrière">−</button>
+        <button id="zoom-in" type="button" aria-label="Zoom avant">+</button>
+        <button id="zoom-fit" type="button">Ajuster</button>
+        <label><input id="show-labels" type="checkbox" checked> Numéros</label>
+        <label><input id="show-area" type="checkbox" checked> Contour</label>
+        <span id="message" class="message" role="status"></span>
+      </div>
+      <canvas id="canvas" tabindex="0" role="img" aria-label="Plan de la salle"></canvas>
+    </section>
+    <aside class="details" aria-label="Informations">
+      <h2>Salle</h2>
+      <dl id="info"></dl>
+      <p class="hint">Molette ou pincement : zoom. Glisser : déplacer. Double-clic : ajuster. Clavier : flèches, + − 0.</p>
+    </aside>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

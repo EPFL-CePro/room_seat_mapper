@@ -1,0 +1,24 @@
+[project]
+name = "room-seat-mapper"
+version = "0.1.0"
+description = "Génère et corrige les coordonnées des places d'une salle à partir de son image (étape en amont de room_plans)."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "scipy",
+    "pillow",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["room_seat_mapper"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

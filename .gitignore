@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# PyCharm
+.idea/
+
+# Claude Code (réglages locaux)
+.claude/settings.local.json
+
+# OS
+.DS_Store
+
+# Node
+node_modules/
+app/dist/

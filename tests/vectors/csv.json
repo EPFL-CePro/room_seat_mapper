@@ -1,0 +1,15 @@
+{
+  "comment": "Export CSV partagé Python/TypeScript. Image 1000x1000 ; arrondi demi vers le haut (Math.round).",
+  "cases": [
+    {
+      "name": "tri par label et arrondi demi vers le haut",
+      "points": [
+        {"x": 2.5, "y": 10.5, "label": 2}, {"x": 0.5, "y": 0.4, "label": 1}, {"x": 999.6, "y": 5, "label": 3}
+      ],
+      "csv": "x,y,label\n1,0,1\n3,11,2\n1000,5,3\n"
+    },
+    {"name": "aucune place", "points": [], "csv": "x,y,label\n"},
+    {"name": "trou dans les labels", "points": [{"x": 1, "y": 1, "label": 1}, {"x": 2, "y": 2, "label": 3}], "error": true},
+    {"name": "labels ne commençant pas à 1", "points": [{"x": 1, "y": 1, "label": 2}], "error": true}
+  ]
+}

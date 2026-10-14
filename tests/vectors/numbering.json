@@ -1,0 +1,83 @@
+{
+  "comment": "Cas partagés Python/TypeScript. Résultats attendus établis à la main (pas générés par le code).",
+  "cases": [
+    {
+      "name": "colonnes, départ à droite, 1re colonne vers le bas",
+      "params": {"start": "right", "direction": "asc", "rows": "straight", "tol": 10},
+      "points": [
+        {"id": "a", "x": 100, "y": 10}, {"id": "b", "x": 100, "y": 20}, {"id": "c", "x": 100, "y": 30},
+        {"id": "d", "x": 200, "y": 10}, {"id": "e", "x": 200, "y": 20}, {"id": "f", "x": 200, "y": 30}
+      ],
+      "expected": {"d": 1, "e": 2, "f": 3, "c": 4, "b": 5, "a": 6}
+    },
+    {
+      "name": "colonnes, départ à gauche, 1re colonne vers le haut",
+      "params": {"start": "left", "direction": "desc", "rows": "straight", "tol": 10},
+      "points": [
+        {"id": "a", "x": 100, "y": 10}, {"id": "b", "x": 100, "y": 20},
+        {"id": "c", "x": 200, "y": 10}, {"id": "d", "x": 200, "y": 20}
+      ],
+      "expected": {"b": 1, "a": 2, "c": 3, "d": 4}
+    },
+    {
+      "name": "rangées, départ en bas, 1re rangée vers la gauche, allée au milieu sans interruption",
+      "params": {"start": "bottom", "direction": "desc", "rows": "straight", "tol": 10},
+      "points": [
+        {"id": "t1", "x": 10, "y": 50}, {"id": "t2", "x": 20, "y": 50},
+        {"id": "t3", "x": 100, "y": 50}, {"id": "t4", "x": 110, "y": 50},
+        {"id": "b1", "x": 10, "y": 100}, {"id": "b2", "x": 20, "y": 100},
+        {"id": "b3", "x": 100, "y": 100}, {"id": "b4", "x": 110, "y": 100}
+      ],
+      "expected": {"b4": 1, "b3": 2, "b2": 3, "b1": 4, "t1": 5, "t2": 6, "t3": 7, "t4": 8}
+    },
+    {
+      "name": "rangées, départ en haut, 1re rangée vers la droite",
+      "params": {"start": "top", "direction": "asc", "rows": "straight", "tol": 10},
+      "points": [
+        {"id": "a", "x": 10, "y": 50}, {"id": "b", "x": 20, "y": 50},
+        {"id": "c", "x": 10, "y": 100}, {"id": "d", "x": 20, "y": 100}
+      ],
+      "expected": {"a": 1, "b": 2, "d": 3, "c": 4}
+    },
+    {
+      "name": "décalage de quelques pixels dans une même rangée (tolérance)",
+      "params": {"start": "top", "direction": "asc", "rows": "straight", "tol": 10},
+      "points": [
+        {"id": "a", "x": 10, "y": 103}, {"id": "b", "x": 20, "y": 98}, {"id": "c", "x": 30, "y": 100},
+        {"id": "d", "x": 10, "y": 50}, {"id": "e", "x": 20, "y": 54}, {"id": "f", "x": 30, "y": 47}
+      ],
+      "expected": {"d": 1, "e": 2, "f": 3, "c": 4, "b": 5, "a": 6}
+    },
+    {
+      "name": "rangées courbes autour d'un centre, de la plus proche à la plus éloignée",
+      "params": {"start": "inner", "direction": "asc", "rows": "radial", "center": [0, 0], "tol": 3},
+      "points": [
+        {"id": "i0", "x": 10, "y": 0}, {"id": "i1", "x": 7.0711, "y": 7.0711}, {"id": "i2", "x": 0, "y": 10},
+        {"id": "o0", "x": 20, "y": 0}, {"id": "o1", "x": 14.1421, "y": 14.1421}, {"id": "o2", "x": 0, "y": 20}
+      ],
+      "expected": {"i0": 1, "i1": 2, "i2": 3, "o2": 4, "o1": 5, "o0": 6}
+    },
+    {
+      "name": "rangées courbes, départ par la plus éloignée, sens inverse",
+      "params": {"start": "outer", "direction": "desc", "rows": "radial", "center": [0, 0], "tol": 3},
+      "points": [
+        {"id": "i0", "x": 10, "y": 0}, {"id": "i1", "x": 7.0711, "y": 7.0711}, {"id": "i2", "x": 0, "y": 10},
+        {"id": "o0", "x": 20, "y": 0}, {"id": "o1", "x": 14.1421, "y": 14.1421}, {"id": "o2", "x": 0, "y": 20}
+      ],
+      "expected": {"o2": 1, "o1": 2, "o0": 3, "i0": 4, "i1": 5, "i2": 6}
+    },
+    {
+      "name": "points confondus : départage par id",
+      "params": {"start": "top", "direction": "asc", "rows": "straight", "tol": 10},
+      "points": [{"id": "b", "x": 10, "y": 10}, {"id": "a", "x": 10, "y": 10}],
+      "expected": {"a": 1, "b": 2}
+    }
+  ],
+  "stride": [
+    {"places": 9, "stride": 2, "kept": [0, 2, 4, 6, 8]},
+    {"places": 5, "stride": 2, "kept": [0, 2, 4]},
+    {"places": 8, "stride": 2, "kept": [0, 2, 4, 6]},
+    {"places": 4, "stride": 1, "kept": [0, 1, 2, 3]},
+    {"places": 7, "stride": 3, "kept": [0, 3, 6]}
+  ]
+}

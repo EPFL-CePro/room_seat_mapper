@@ -1,0 +1,209 @@
+{
+ "AAC_008": {
+  "split": "x"
+ },
+ "AAC_014": {
+  "split": "x"
+ },
+ "AAC_020": {
+  "split": "x"
+ },
+ "AAC_108": {
+  "split": "x"
+ },
+ "AAC_114": {
+  "split": "x"
+ },
+ "AAC_120": {
+  "split": "x"
+ },
+ "AAC_132": {
+  "split": "x"
+ },
+ "AAC_137": {
+  "split": "x"
+ },
+ "SG_0213": {
+  "split": "x"
+ },
+ "BCH_2201": {
+  "skip": "plan sans tables identifiables"
+ },
+ "CE_1515_haut": {
+  "skip": "plan de salle vide, pas de places"
+ },
+ "CE_1_1": {
+  "skip": "amphi à sièges (modèle de siège à définir)"
+ },
+ "CE_1_1_90": {
+  "skip": "amphi à sièges, plan tourné"
+ },
+ "CE_1_2": {
+  "skip": "amphi à sièges"
+ },
+ "CE_1_3": {
+  "skip": "amphi à sièges"
+ },
+ "CE_1_4": {
+  "skip": "amphi à sièges"
+ },
+ "CE_1_5": {
+  "skip": "amphi à sièges"
+ },
+ "CE_1_6": {
+  "skip": "amphi incurvé"
+ },
+ "CM1113": {
+  "skip": "image trop petite / plan partiel"
+ },
+ "CM_1_1": {
+  "skip": "amphi à sièges"
+ },
+ "CM_1_2": {
+  "skip": "amphi à sièges"
+ },
+ "CM_1_3": {
+  "skip": "amphi à sièges"
+ },
+ "CM_1_4": {
+  "skip": "bancs longs, pas de tables individuelles"
+ },
+ "CM_1_5": {
+  "skip": "bancs longs, pas de tables individuelles"
+ },
+ "CO_02": {
+  "skip": "amphi en diagonale"
+ },
+ "CO_03": {
+  "skip": "amphi en diagonale"
+ },
+ "CO_1": {
+  "skip": "amphi en diagonale"
+ },
+ "MXF_014": {
+  "skip": "tables en diagonale"
+ },
+ "SG_1138": {
+  "skip": "amphi incurvé"
+ },
+ "STCC": {
+  "skip": "grand plan multi-zones (807 places)"
+ },
+ "STCC_B": {
+  "skip": "grand plan multi-zones (807 places)"
+ },
+ "STCC_C": {
+  "skip": "grand plan multi-zones (807 places)"
+ },
+ "STCC_D": {
+  "skip": "grand plan multi-zones (807 places)"
+ },
+ "STCC_E": {
+  "skip": "grand plan multi-zones (807 places)"
+ },
+ "STCC_F": {
+  "skip": "grand plan multi-zones (807 places)"
+ },
+ "STCC_G": {
+  "skip": "grand plan multi-zones (807 places)"
+ },
+ "STCC_H": {
+  "skip": "grand plan multi-zones (807 places)"
+ },
+ "STCC_mark": {
+  "skip": "grand plan multi-zones (807 places)"
+ },
+ "CE_1103": {
+  "desk": [
+   160,
+   80
+  ]
+ },
+ "BS_270": {
+  "desk": [
+   136,
+   64
+  ]
+ },
+ "INF_1": {
+  "desk": [
+   152,
+   76
+  ]
+ },
+ "CO_5": {
+  "desk": [
+   128,
+   88
+  ]
+ },
+ "CO_6": {
+  "desk": [
+   128,
+   88
+  ]
+ },
+ "CO_020": {
+  "desk": [
+   200,
+   44
+  ]
+ },
+ "CO_023": {
+  "desk": [
+   200,
+   44
+  ]
+ },
+ "INM_202": {
+  "desk": [
+   136,
+   32
+  ]
+ },
+ "INM_200": {
+  "desk": [
+   168,
+   44
+  ]
+ },
+ "GR_A3_32": {
+  "desk": [
+   48,
+   24
+  ]
+ },
+ "ME_B3_31": {
+  "skip": "tables avec écrans dessinés, détection impossible"
+ },
+ "GR_B3_30": {
+  "skip": "tables coupées par la grille du plan"
+ },
+ "BS_150": {
+  "thin": true,
+  "fill": true
+ },
+ "BS_160": {
+  "crop": [
+   0,
+   530,
+   3000,
+   3000
+  ],
+  "fill": true
+ },
+ "BS_170": {
+  "fill": true
+ },
+ "SG_0211": {
+  "fill": true
+ },
+ "CE_1515_bas": {
+  "crop": [
+   100,
+   0,
+   9999,
+   9999
+  ]
+ }
+}
