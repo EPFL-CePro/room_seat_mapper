@@ -56,7 +56,6 @@ class Detection:
     teacher_desk: tuple[float, float] | None  # centre du bureau enseignant détecté
     start: str                               # côté de départ de la numérotation
     note: str = ""
-    extent: tuple[float, float, float, float] | None = None  # x0, y0, x1, y1 des tables (+ bureau)
 
 
 def blobs(gray: np.ndarray, thin: bool = False) -> list[Blob]:
@@ -255,27 +254,10 @@ def detect(gray: np.ndarray, opts: Options | None = None) -> Detection:
         else:
             start = 'right'
 
-    extent = None
-    if desks:
-        xs = [b.cx for b in desks] + ([tea.cx] if tea else [])
-        ys = [b.cy for b in desks] + ([tea.cy] if tea else [])
-        extent = (min(xs), min(ys), max(xs), max(ys))
     return Detection(
         points=[(b.cx, b.cy) for b in desks],
         model=(float(L), float(S)),
         teacher_desk=(tea.cx, tea.cy) if tea else None,
         start=start,
         note="" if desks else "aucune table retenue",
-        extent=extent,
     )
-
-
-def propose_room_area(det: Detection, width: int, height: int) -> list[list[float]] | None:
-    """Rectangle englobant des tables (et du bureau), élargi d'une demi-table, borné à l'image."""
-    if det.extent is None or det.model is None:
-        return None
-    pad = det.model[0]  # centre → bord de table (L/2) + marge d'une demi-table (L/2)
-    x0, y0, x1, y1 = det.extent
-    x0, x1 = max(0.0, x0 - pad), min(float(width), x1 + pad)
-    y0, y1 = max(0.0, y0 - pad), min(float(height), y1 + pad)
-    return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]

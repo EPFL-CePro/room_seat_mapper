@@ -2,7 +2,11 @@
 // Doit se comporter comme room_seat_mapper/roomfile.py (vecteurs : tests/vectors/csv.json).
 
 export const SCHEMA_VERSION = 1;
-export const STATUSES = ["todo", "auto", "review", "validated", "manual", "skipped"] as const;
+export const STATUSES = ["todo", "done"] as const;
+/** Anciens statuts (fichiers créés avant la simplification) : « validated » devient « done », tous les autres « todo ». */
+const LEGACY_STATUSES = new Map<string, (typeof STATUSES)[number]>([
+  ["auto", "todo"], ["review", "todo"], ["manual", "todo"], ["skipped", "todo"], ["validated", "done"],
+]);
 export const SOURCES = ["auto", "manual"] as const;
 export const NUMBERING_MODES = ["snake", "click-order", "manual"] as const;
 export const STARTS = ["right", "left", "top", "bottom", "inner", "outer"] as const;
@@ -28,7 +32,6 @@ export interface Room {
   image: { file: string; width: number; height: number };
   status: (typeof STATUSES)[number];
   note?: string;
-  roomArea: XY[] | null;
   seatModel: { kind: (typeof SEAT_KINDS)[number]; stride: number };
   points: RoomPoint[];
   numbering: {
@@ -64,7 +67,6 @@ export function newRoom(id: string, imageFile: string, width: number, height: nu
     image: { file: imageFile, width, height },
     status: "todo",
     note: "",
-    roomArea: null,
     seatModel: { kind: "table", stride: 1 },
     points: [],
     numbering: { mode: "snake", start: "right", axis: "columns", direction: "asc", rows: "straight", center: null },
@@ -90,12 +92,8 @@ export function validateRoom(data: unknown): string[] {
       h = img.height;
     } else err.push("image.width/height : entiers > 0 requis");
   }
-  if (!oneOf(STATUSES, data.status)) err.push(`status : ${JSON.stringify(data.status)} inconnu`);
+  if (!oneOf(STATUSES, data.status) && !(typeof data.status === "string" && LEGACY_STATUSES.has(data.status))) err.push(`status : ${JSON.stringify(data.status)} inconnu`);
   if ("note" in data && typeof data.note !== "string") err.push("note : chaîne requise");
-
-  const area = data.roomArea;
-  if (area !== null && area !== undefined && !(Array.isArray(area) && area.length >= 3 && area.every(isXY)))
-    err.push("roomArea : null ou polygone d'au moins 3 points [x, y]");
 
   const sm = data.seatModel;
   if (!isObj(sm) || !oneOf(SEAT_KINDS, sm.kind)) err.push("seatModel.kind : table ou bench");
@@ -154,7 +152,9 @@ export function validateRoom(data: unknown): string[] {
 export function checkRoom(data: unknown): Room {
   const errors = validateRoom(data);
   if (errors.length > 0) throw new RoomFileError(errors);
-  return data as Room;
+  const room = data as Room;
+  const status = LEGACY_STATUSES.get(room.status as string);
+  return status ? { ...room, status } : room;
 }
 
 /** Arrondi « demi vers le haut » (identique à roomfile.js_round côté Python). */

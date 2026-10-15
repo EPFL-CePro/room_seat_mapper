@@ -5,9 +5,18 @@ l'outil `room_plans` (génération des plans de salles pour les enseignants).
 
 Entrée : l'image d'une salle (`<salle>.jpg`). Sortie : `<salle>.csv` avec `x,y,label` (pixels de l'image).
 
-État : prototype en ligne de commande dans `prototype/` (détection automatique des tables). L'application
-(détection, vérification, correction manuelle ; interface web en TypeScript, architecture à décider) reste à construire.
-Voir `NOTES.md` pour le contexte et le plan.
+État : lot Python de détection (`room_seat_mapper/`) et application web de vérification/correction (`app/`).
+Voir `NOTES.md` pour le contexte et `SPEC.md` pour la spécification.
+
+## Démarrer (Linux)
+```bash
+./start.sh
+```
+Au premier lancement, le script installe tout (Python, puis Node si l'application doit être construite), copie les plans de
+`prototype/map/` dans `data/images/`, lance la détection automatique, puis ouvre l'application dans le navigateur. Aux
+lancements suivants il ne refait rien et démarre aussitôt. L'application charge directement `data/` (pas de fenêtre de choix
+de dossier) et y enregistre automatiquement, avec n'importe quel navigateur. Ctrl+C dans le terminal l'arrête.
+Prérequis : `python3` 3.11+ (avec `python3-venv`) et, pour construire l'application, Node 20.19+ (`nvm install` dans ce dossier).
 
 ## Démarrer avec PyCharm
 1. Ouvrir le dossier `room_seat_mapper` comme projet.

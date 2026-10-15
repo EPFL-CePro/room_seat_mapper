@@ -1,5 +1,5 @@
 // Tests de bout en bout (navigateur réel) : ouverture, affichage, zoom, édition (ajout, déplacement, suppression,
-// annuler/rétablir, statut, numérotation, contour), export zip (Firefox) et enregistrement direct (Chromium, via OPFS).
+// annuler/rétablir, statut, numérotation), export zip (Firefox) et enregistrement direct (Chromium, via OPFS).
 // Usage : E2E_PROJECT=<dossier avec images/ et rooms/> [E2E_CHROME=/chemin/chromium] [E2E_OUT=<dossier>] npm run e2e
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
@@ -43,12 +43,11 @@ async function newPage(init) {
   return { page, errors };
 }
 
-const placesOf = (page) => page.$eval("#info", (el) => {
-  const dts = [...el.querySelectorAll("dt")];
-  const i = dts.findIndex((d) => d.textContent === "Places");
-  return i < 0 ? -1 : Number(el.querySelectorAll("dd")[i].textContent);
-});
-const waitRoomLoaded = (page) => page.waitForFunction(() => document.getElementById("info").textContent.includes("Places"), { timeout: 30000 });
+// nombre de places de la salle ouverte : lu dans la liste de gauche (« N pl. », vide si 0)
+const placesOf = (page) => page.$eval("#rooms .room.selected .room-count", (el) => parseInt(el.textContent) || 0);
+const waitRoomLoaded = (page) => page.waitForFunction(
+  () => !!document.querySelector("#rooms .room.selected") && (!document.getElementById("validate").disabled || !document.getElementById("to-review").disabled),
+  { timeout: 30000 });
 const canvasBox = async (page) => (await page.$("#canvas")).boundingBox();
 const click = async (page, x, y, opts) => { await page.mouse.click(x, y, opts); await sleep(80); };
 const drag = async (page, x0, y0, x1, y1) => {
@@ -139,21 +138,13 @@ try {
   await ctrl(page, "z");
   check((await placesOf(page)) === N0 + 2, "Ctrl+Z restaure la place supprimée");
 
-  // statut : valider, puis toute modification repasse « à vérifier »
+  // statut : valider (fait), puis toute modification repasse « à faire »
   await page.click("#validate");
-  check((await page.$eval("#status", (s) => s.value)) === "validated", "Valider → statut validé");
+  check(await page.$eval("#validate", (b) => b.disabled), "Valider → statut fait (bouton Valider désactivé)");
   await page.keyboard.press("a"); await click(page, cx + 120, top);
-  check((await page.$eval("#status", (s) => s.value)) === "review", "modifier une salle validée → à vérifier");
+  check(!(await page.$eval("#validate", (b) => b.disabled)), "modifier une salle faite → à faire (bouton Valider réactivé)");
   await page.keyboard.press("v");
 
-  // contour : créer puis supprimer
-  await page.click("#area-create");
-  await page.keyboard.press("c"); await page.keyboard.press("v");
-  await page.click("#area-remove"); await page.click("#area-create");
-
-  // renumérotation (serpentin) puis export
-  await page.click("#renumber"); await sleep(150);
-  check((await page.$eval("#message", (m) => m.dataset.kind)) !== "error", "renumérotation sans erreur");
   await page.screenshot({ path: join(out, "e2e-2-edite.png") });
 
   // salle suivante : la salle éditée est mise de côté ; on en modifie une seconde
@@ -181,7 +172,7 @@ try {
     `rooms/${names[0]}.room.json`, `rooms/${names[1]}.room.json`]), "zip : rooms/, coords/ et check/ des 2 salles éditées", `zip : ${z.files}`);
   const r0 = z.rooms[names[0]];
   check(r0.points.length === N0 + 3, `room.json : ${N0 + 3} places (${r0.points.length})`);
-  check(r0.status === "review", "room.json : statut à vérifier");
+  check(r0.status === "todo", "room.json : statut à faire");
   check(r0.points.filter((q) => q.source === "manual").length === 3, "room.json : 3 places « manual »");
   const labels = r0.points.map((q) => q.label).sort((a, b) => a - b);
   check(labels.every((l, i) => l === i + 1), "room.json : labels 1..N après renumérotation");
@@ -194,7 +185,7 @@ try {
   const spacing = mb.x - ma.x; // 150 px écran en coordonnées image
   const c3 = r0.points.find((q) => q.id === "p" + (N0 + 3));
   check(Math.abs((c3.x - mb.x) / spacing - 170 / 150) < 0.03, `échelle écran→image cohérente (C à +170 px de B : ${(c3.x - mb.x) / spacing})`);
-  check(r0.numbering.start && r0.roomArea && r0.roomArea.length === 4, "room.json : contour à 4 coins");
+  check(r0.numbering.start, "room.json : règle de numérotation");
   check(errors.length === 0, "aucune erreur console (zip)", `erreurs : ${errors.join(" | ")}`);
   await page.close();
 
@@ -244,7 +235,7 @@ try {
   // changer de salle enregistre tout de suite (sans attendre l'enregistrement automatique)
   await pg.keyboard.press("a"); await click(pg, bx.x + bx.width / 2 - 100, bx.y + 120);
   await pg.click("#next-room");
-  await pg.waitForFunction((n) => document.getElementById("info").textContent.includes(n), { timeout: 30000 }, names[1]); // le changement de salle attend l'enregistrement
+  await pg.waitForFunction((n) => document.querySelector("#rooms .room.selected .room-name")?.textContent === n, { timeout: 30000 }, names[1]); // le changement de salle attend l'enregistrement
   await sleep(200);
   const again = JSON.parse((await readOpfs(`rooms/${names[0]}.room.json`)).text);
   check(again.points.length === N + 2, "FSA : changer de salle enregistre immédiatement");
@@ -338,99 +329,6 @@ try {
   const afterSwitch = await readRoom();
   check(afterSwitch.points.find((q) => q.id === base.points[3].id).label === 1, "ordre : changer d'outil valide les clics en cours");
   check(g.errors.length === 0, "aucune erreur console (numérotation guidée)", `erreurs : ${g.errors.join(" | ")}`);
-
-  // =============================================================== D. amphis : bancs (une place sur 2) et rangées courbes
-  const d = await newPage(() => { window.showDirectoryPicker = async () => window.__root; });
-  const dp = d.page;
-  await dp.evaluate(async (files) => {
-    const root = await navigator.storage.getDirectory();
-    for await (const [n] of root.entries()) await root.removeEntry(n, { recursive: true });
-    for (const f of files.filter((f) => f.data)) {
-      const [, sub, name] = f.path.split("/");
-      const dir = await root.getDirectoryHandle(sub, { create: true });
-      const w = await (await dir.getFileHandle(name, { create: true })).createWritable();
-      await w.write(Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0)));
-      await w.close();
-    }
-    window.__root = root;
-  }, files);
-  await dp.click("#open-fsa");
-  await dp.waitForSelector("button.room");
-  await waitRoomLoaded(dp);
-  await waitDrawn(dp);
-  const readRoomD = async () => {
-    await sleep(2700);
-    return JSON.parse(await dp.evaluate(async (n) => {
-      const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle("rooms");
-      return (await (await dir.getFileHandle(`${n}.room.json`)).getFile()).text();
-    }, names[0]));
-  };
-  const db = await canvasBox(dp);
-  const toImg = (sx, sy) => [(sx - db.x - (db.width - iw * sc) / 2) / sc, (sy - db.y - (db.height - ih * sc) / 2) / sc];
-  const toScr = (x, y) => [db.x + (db.width - iw * sc) / 2 + x * sc, db.y + (db.height - ih * sc) / 2 + y * sc];
-  const mx = db.x + db.width / 2, my = db.y + db.height / 2;
-
-  // on vide la salle, puis 2 rangées de 2 bancs : 5 sièges (gauche) et 9 sièges (droite), une place sur 2
-  await dp.focus("#canvas");
-  await ctrl(dp, "a");
-  await dp.keyboard.press("Delete"); await sleep(150);
-  check((await placesOf(dp)) === 0, "amphi : salle vidée");
-  await dp.keyboard.press("b");
-  const setBench = async (seats, stride) => {
-    await dp.$eval("#bench-seats", (el, v) => { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }, String(seats));
-    await dp.select("#bench-stride", String(stride));
-    await dp.focus("#canvas");
-  };
-  const rowsY = [my - 120, my - 20];
-  for (const y of rowsY) {
-    await setBench(5, 2); await drag(dp, mx - 250, y, mx - 90, y);   // gauche : 5 sièges → 3 places
-    await setBench(9, 2); await drag(dp, mx - 30, y, mx + 250, y);   // droite : 9 sièges → 5 places
-  }
-  check((await placesOf(dp)) === 16, "bancs : 2 × (3 + 5) = 16 places");
-  await dp.screenshot({ path: join(out, "e2e-6-bancs.png") });
-
-  // renumérotation : départ en haut, 1re rangée vers la droite ; la rangée traverse l'allée
-  await dp.select("#num-start", "top"); await dp.select("#num-dir", "asc");
-  await dp.click("#renumber"); await sleep(150);
-  const bench = await readRoomD();
-  check(bench.seatModel.kind === "bench" && bench.seatModel.stride === 2, "bancs : modèle « bench », une place sur 2 enregistré");
-  check(bench.points.every((q) => q.source === "manual"), "bancs : places « manual »");
-  const rowsJ = [0, 1].map((k) => bench.points.filter((q) => Math.abs(q.y - toImg(0, rowsY[k])[1]) < 8).sort((a, b) => a.x - b.x));
-  check(rowsJ.every((r) => r.length === 8), "bancs : 8 places par rangée");
-  const gaps = rowsJ[0].slice(4).map((q, i, a) => (i ? q.x - a[i - 1].x : null)).filter(Boolean);
-  check(gaps.every((gp_) => Math.abs(gp_ - gaps[0]) < 6), `bancs : places du banc de 9 sièges régulièrement espacées (${gaps.map(Math.round)})`);
-  check(rowsJ[0].map((q) => q.label).join() === "1,2,3,4,5,6,7,8", "numéros 1..8 de gauche à droite, à travers l'allée", rowsJ[0].map((q) => q.label).join());
-  check(rowsJ[1].map((q) => q.label).join() === "16,15,14,13,12,11,10,9", "2e rangée en sens inverse (serpentin) : 9..16 de droite à gauche", rowsJ[1].map((q) => q.label).join());
-
-  // rangées courbes : 2 arcs de 3 places autour d'un centre
-  await ctrl(dp, "a"); await dp.keyboard.press("Delete"); await sleep(150);
-  await dp.keyboard.press("a");
-  const C = [mx, my + 130];
-  const arcPts = (r) => [-120, -90, -60].map((deg) => [C[0] + r * Math.cos((deg * Math.PI) / 180), C[1] + r * Math.sin((deg * Math.PI) / 180)]);
-  for (const r of [90, 160]) for (const [x, y] of arcPts(r)) await click(dp, x, y);
-  check((await placesOf(dp)) === 6, "arcs : 6 places posées");
-  await dp.keyboard.press("v");
-  // sélection des 3 places de l'arc intérieur, puis « courbes » : l'outil centre s'active, le centre est estimé d'après la sélection
-  const inner = arcPts(90);
-  await click(dp, ...inner[0]);
-  await dp.keyboard.down("Shift"); for (const q of inner.slice(1)) await click(dp, ...q); await dp.keyboard.up("Shift");
-  await dp.select("#num-rows", "radial"); await sleep(100);
-  check((await dp.$eval("#canvas", (c) => c.dataset.tool)) === "center", "« courbes » sans centre : l'outil centre s'active");
-  check(!(await dp.$eval("#center-row", (e) => e.hidden)), "boutons du centre visibles pendant le choix du centre");
-  await dp.click("#center-fit"); await sleep(150);
-  check((await dp.$eval("#center-info", (e) => e.textContent)).startsWith("Centre :"), "centre estimé d'après la sélection");
-  await dp.select("#num-start", "inner"); await dp.select("#num-dir", "asc");
-  await dp.click("#renumber"); await sleep(150);
-  const radial = await readRoomD();
-  check(radial.numbering.rows === "radial" && radial.numbering.start === "inner" && radial.numbering.direction === "asc", "rangées courbes : règle enregistrée");
-  const cImg = toImg(...C);
-  check(Math.hypot(radial.numbering.center[0] - cImg[0], radial.numbering.center[1] - cImg[1]) < 40, `rangées courbes : centre ≈ attendu (${radial.numbering.center.map(Math.round)} vs ${cImg.map(Math.round)})`);
-  const inImg = arcPts(90).map((q) => toImg(...q)), outImg = arcPts(160).map((q) => toImg(...q));
-  const near = (pt) => radial.points.reduce((b, q) => (Math.hypot(q.x - pt[0], q.y - pt[1]) < Math.hypot(b.x - pt[0], b.y - pt[1]) ? q : b));
-  check(inImg.map((q) => near(q).label).join() === "1,2,3", "arc intérieur : 1, 2, 3 de gauche à droite", inImg.map((q) => near(q).label).join());
-  check(outImg.map((q) => near(q).label).join() === "6,5,4", "arc extérieur : 4, 5, 6 de droite à gauche (serpentin)", outImg.map((q) => near(q).label).join());
-  await dp.screenshot({ path: join(out, "e2e-7-courbes.png") });
-  check(d.errors.length === 0, "aucune erreur console (amphis)", `erreurs : ${d.errors.join(" | ")}`);
 } finally {
   await browser.close();
   await new Promise((r) => server.httpServer.close(r));

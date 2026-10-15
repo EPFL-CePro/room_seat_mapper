@@ -30,12 +30,10 @@
         <div class="group" role="group" aria-label="Outil">
           <button id="tool-select" type="button" data-tool="select" aria-pressed="true" title="Sélection / déplacement (V)">Sélection</button>
           <button id="tool-add" type="button" data-tool="add" aria-pressed="false" title="Ajouter des places (A)">Ajouter</button>
-          <button id="tool-contour" type="button" data-tool="contour" aria-pressed="false" title="Modifier le contour de la salle (C)">Contour</button>
           <button id="tool-line" type="button" data-tool="line" aria-pressed="false" title="Ligne de départ : trace le sens de la 1re rangée (L)">Ligne de départ</button>
           <button id="tool-order" type="button" data-tool="order" aria-pressed="false" title="Cliquer les places dans l'ordre (O)">Cliquer dans l'ordre</button>
           <button id="finish-order" type="button" class="ghost" disabled>Terminer</button>
-          <button id="tool-bench" type="button" data-tool="bench" aria-pressed="false" title="Banc : tracer du centre du 1er siège au centre du dernier (B)">Banc</button>
-          <button id="tool-pan" type="button" data-tool="pan" aria-pressed="false" title="Déplacer la vue (H, ou Espace)">Main</button>
+          <button id="tool-pan" type="button" data-tool="pan" aria-pressed="false" aria-label="Main : déplacer la vue" title="Main : déplacer la vue (H, ou Espace + glisser)">✋</button>
         </div>
         <div class="group" role="group" aria-label="Historique">
           <button id="undo" type="button" title="Annuler (Ctrl+Z)" disabled>Annuler</button>
@@ -51,7 +49,6 @@
           <button id="next-room" type="button" title="Salle suivante (Page suiv.)">▶</button>
         </div>
         <label><input id="show-labels" type="checkbox" checked> Numéros</label>
-        <label><input id="show-area" type="checkbox" checked> Contour</label>
       </div>
       <div class="statusline"><span id="message" class="message" role="status"></span></div>
       <canvas id="canvas" tabindex="0" role="img" aria-label="Plan de la salle"></canvas>
@@ -59,67 +56,10 @@
     <aside class="details" aria-label="Informations">
       <section>
         <h2>Salle</h2>
-        <dl id="info"></dl>
-        <div class="row">
-          <label for="status">Statut</label>
-          <select id="status" disabled>
-            <option value="todo">à faire</option><option value="auto">auto</option><option value="review">à vérifier</option>
-            <option value="validated">validé</option><option value="manual">manuel</option><option value="skipped">ignoré</option>
-          </select>
-        </div>
         <div class="row buttons">
           <button id="validate" type="button" disabled>Valider</button>
           <button id="to-review" type="button" disabled>À corriger</button>
         </div>
-      </section>
-      <section>
-        <h2>Numérotation</h2>
-        <div class="row">
-          <label for="num-start">Départ</label>
-          <select id="num-start" disabled>
-            <option value="right">à droite</option><option value="left">à gauche</option>
-            <option value="top">en haut</option><option value="bottom">en bas</option>
-          </select>
-        </div>
-        <div class="row">
-          <label for="num-dir">1re rangée</label>
-          <select id="num-dir" disabled>
-            <option value="asc">sens croissant (↓ ou →)</option><option value="desc">sens décroissant (↑ ou ←)</option>
-          </select>
-        </div>
-        <div class="row">
-          <label for="num-rows">Rangées</label>
-          <select id="num-rows" disabled>
-            <option value="straight">droites</option><option value="radial">courbes (autour d'un centre)</option>
-          </select>
-        </div>
-        <div class="row buttons" id="center-row" hidden>
-          <span id="center-info" class="muted"></span>
-          <button id="center-pick" type="button">Cliquer le centre</button>
-          <button id="center-fit" type="button" title="Sélectionnez au moins 3 places d'une même rangée">Centre d'après la sélection</button>
-        </div>
-        <div class="row buttons"><button id="renumber" type="button" disabled>Renuméroter (serpentin)</button></div>
-        <p class="hint">Ou tracez la <b>ligne de départ</b> (L) sur la 1re rangée, ou <b>cliquez les places dans l'ordre</b> (O).</p>
-      </section>
-      <section>
-        <h2>Bancs (amphis)</h2>
-        <div class="row">
-          <label for="bench-seats">Sièges</label>
-          <input id="bench-seats" type="number" min="1" max="60" step="1" value="5" aria-describedby="bench-help">
-        </div>
-        <div class="row">
-          <label for="bench-stride">Une place sur</label>
-          <select id="bench-stride"><option value="1">1 (toutes)</option><option value="2" selected>2</option><option value="3">3</option></select>
-        </div>
-        <p id="bench-help" class="hint">Outil <b>Banc</b> (B) : tracez du centre du 1er siège au centre du dernier ; les places retenues sont posées, en partant du 1er siège.</p>
-      </section>
-      <section>
-        <h2>Contour</h2>
-        <div class="row buttons">
-          <button id="area-create" type="button" disabled>Créer le contour</button>
-          <button id="area-remove" type="button" disabled>Supprimer</button>
-        </div>
-        <div class="row buttons"><button id="area-prune" type="button" disabled>Retirer les places hors contour</button></div>
       </section>
       <section>
         <h2>Enregistrement</h2>
@@ -131,7 +71,7 @@
       </section>
       <p class="hint">
         Sélection : clic, Maj+clic, glisser pour encadrer ; Suppr. supprime ; glisser déplace.
-        Ajouter : clic. Contour : glisser un coin, clic sur un bord pour ajouter un coin, Alt+clic sur un coin pour le retirer.
+        Ajouter : clic.
         Molette : zoom ; Espace + glisser : déplacer la vue. <span class="legend-manual">Violet = place saisie à la main.</span>
       </p>
     </aside>

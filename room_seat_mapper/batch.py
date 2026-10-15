@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from .detect import Detection, Options, detect, propose_room_area
+from .detect import Detection, Options, detect
 from .numbering import Point, snake
 from .render import draw_check
 from .roomfile import load_room, new_room, save_room, write_csv
@@ -63,9 +63,7 @@ def build_room(name: str, image_file: str, size: tuple[int, int], det: Detection
                    start=start, tol=0.35 * det.model[1], direction="asc") if det.points else {}
     by_label = sorted((lab, det.points[int(i[1:])]) for i, lab in labels.items())
     room["points"] = [{"id": f"p{lab}", "x": x, "y": y, "label": lab, "source": "auto"} for lab, (x, y) in by_label]
-    room["status"] = "auto" if room["points"] else "todo"
     room["note"] = det.note
-    room["roomArea"] = propose_room_area(det, width, height)
     room["numbering"].update(start=start, axis="columns" if start in ("left", "right") else "rows")
     room["detection"] = {
         "tool": "room_coords",
@@ -85,7 +83,7 @@ def _protected(room_path: Path) -> str | None:
         old = load_room(room_path)
     except ValueError as e:
         return f"fichier existant illisible ({e}) ; utiliser --force pour le remplacer"
-    if old["status"] == "validated":
+    if old["status"] == "done":
         return "salle validée"
     if any(p["source"] == "manual" for p in old["points"]):
         return "points saisis à la main"
@@ -103,7 +101,7 @@ def process_room(project: Path, name: str, cfg: dict, force: bool = False) -> Re
         img = im.convert("RGB")
     if cfg.get("skip"):
         room = new_room(name, paths["image"].name, *img.size)
-        room.update(status="skipped", note=str(cfg["skip"]), updatedAt=_now())
+        room.update(note=str(cfg["skip"]), updatedAt=_now())
         save_room(paths["room"], room)
         return Result(name, "skipped", f"ignorée ({cfg['skip']})")
 

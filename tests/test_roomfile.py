@@ -42,11 +42,21 @@ def test_validation_reports_every_problem():
     assert len(errs) == 5, errs  # status, stride, x hors image, y hors image, label en double
 
 
+def test_legacy_statuses_are_normalized():
+    def status(v):
+        return check_room({**new_room("X", "X.jpg", 10, 10), "status": v})["status"]
+    assert [status(v) for v in ("validated", "auto", "review", "manual", "skipped", "todo", "done")] == \
+        ["done", "todo", "todo", "todo", "todo", "todo", "done"]
+
+
+def test_old_room_area_is_tolerated():
+    assert validate_room({**new_room("X", "X.jpg", 10, 10), "roomArea": [[0, 0], [1, 1], [2, 2]]}) == []
+
+
 @pytest.mark.parametrize("mutate", [
     lambda r: r.update(version=2),
     lambda r: r.update(id=""),
     lambda r: r["image"].update(width=0),
-    lambda r: r.update(roomArea=[[0, 0], [1, 1]]),
     lambda r: r["numbering"].update(rows="radial"),                    # center manquant
     lambda r: r["numbering"].update(start="inner"),                    # inner avec rangées droites
     lambda r: r.update(zones=[{"kind": "x", "polygon": []}]),

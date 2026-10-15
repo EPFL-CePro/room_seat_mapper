@@ -16,14 +16,11 @@ def _font(size: int):
 
 
 def draw_check(img: Image.Image, room: dict) -> Image.Image:
-    """Renvoie une copie RGB de `img` avec le contour de la salle (bleu) et les places numérotées (rouge)."""
+    """Renvoie une copie RGB de `img` avec les places numérotées (rouge)."""
     out = img.convert("RGB")
     d = ImageDraw.Draw(out)
     fs = max(13, int(min(out.size) * 0.011))
     font = _font(fs)
-    area = room.get("roomArea")
-    if area:
-        d.line([tuple(p) for p in area] + [tuple(area[0])], fill=(30, 90, 220), width=max(2, fs // 6))
     for p in room["points"]:
         r = int(fs * (0.95 if p["label"] >= 100 else 0.8))
         x, y = round(p["x"]), round(p["y"])

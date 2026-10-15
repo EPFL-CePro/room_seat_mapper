@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { EditorSession } from "../editor/session";
 import {
-  addBench, addPoint, applyClickOrder, benchPositions, deleteOutsideArea, fitCircle, setRadial, setStraight, deletePoints, movePoints, nextPointId, pointsOutsideArea, renumber, rowTolerance,
+  addPoint, applyClickOrder, deletePoints, movePoints, nextPointId, renumber, rowTolerance,
   setNumbering, setPositions, setStatus, startFromLine,
 } from "./edit";
 import { newRoom, validateRoom, type Room } from "./room";
 
-function grid(cols = 3, rows = 2, status: Room["status"] = "auto"): Room {
+function grid(cols = 3, rows = 2, status: Room["status"] = "todo"): Room {
   const r = newRoom("T", "T.jpg", 1000, 800);
   r.status = status;
   r.points = [];
@@ -69,13 +69,9 @@ describe("déplacement", () => {
 });
 
 describe("statut après modification", () => {
-  it("validé → à vérifier", () => expect(addPoint(grid(1, 1, "validated"), 1, 1).room.status).toBe("review"));
-  it("à faire / ignoré → manuel", () => {
-    expect(addPoint(grid(1, 1, "todo"), 1, 1).room.status).toBe("manual");
-    expect(addPoint(grid(1, 1, "skipped"), 1, 1).room.status).toBe("manual");
-  });
-  it("auto reste auto", () => expect(addPoint(grid(), 1, 1).room.status).toBe("auto"));
-  it("setStatus explicite", () => expect(setStatus(grid(), "validated").status).toBe("validated"));
+  it("fait → à faire", () => expect(addPoint(grid(1, 1, "done"), 1, 1).room.status).toBe("todo"));
+  it("à faire reste à faire", () => expect(addPoint(grid(), 1, 1).room.status).toBe("todo"));
+  it("setStatus explicite", () => expect(setStatus(grid(), "done").status).toBe("done"));
 });
 
 describe("renumérotation", () => {
@@ -110,16 +106,6 @@ describe("renumérotation", () => {
     expect(rowTolerance(r)).toBeCloseTo(35, 0); // plus proche voisin ≈ 100 px
     expect(rowTolerance({ ...r, points: [] })).toBe(1);
   });
-});
-
-describe("contour", () => {
-  it("places hors contour", () => {
-    const r = { ...grid(), roomArea: [[0, 0], [500, 0], [500, 800], [0, 800]] as [number, number][] };
-    expect(pointsOutsideArea(r).sort()).toEqual(["p1", "p2", "p3", "p4"]);
-    expect(deleteOutsideArea(r).points.map((p) => p.id)).toEqual(["p5", "p6"]);
-    expect(labels(deleteOutsideArea(r))).toEqual({ p5: 1, p6: 2 });
-  });
-  it("sans contour : rien n'est hors contour", () => expect(pointsOutsideArea(grid())).toEqual([]));
 });
 
 describe("EditorSession", () => {
@@ -161,7 +147,7 @@ describe("EditorSession", () => {
     const s = new EditorSession(grid());
     let n = 0;
     const off = s.onChange(() => n++);
-    s.apply((r) => setStatus(r, "review"));
+    s.apply((r) => setStatus(r, "done"));
     s.setSelection(["p1"]);
     off();
     s.undo();
@@ -236,68 +222,15 @@ describe("cliquer dans l'ordre", () => {
     expect(() => applyClickOrder(grid(), [{ id: "zz" }])).toThrow(/inconnue/);
     expect(() => applyClickOrder(grid(), [{ id: "p1" }, { id: "p1" }])).toThrow(/deux fois/);
   });
-  it("statut : une salle validée repasse à vérifier", () => {
-    expect(applyClickOrder(grid(2, 2, "validated"), [{ id: "p2" }]).status).toBe("review");
+  it("statut : une salle faite repasse à faire", () => {
+    expect(applyClickOrder(grid(2, 2, "done"), [{ id: "p2" }]).status).toBe("todo");
   });
 });
 
-describe("bancs (amphis)", () => {
-  it("9 sièges, une place sur deux : 5 places régulièrement espacées, extrémités comprises", () => {
-    const pos = benchPositions([100, 50], [900, 50], 9, 2);
-    expect(pos.map((p) => p[0])).toEqual([100, 300, 500, 700, 900]);
-    expect(pos.every((p) => p[1] === 50)).toBe(true);
-  });
-  it("5 sièges, une place sur deux : 3 places (1,3,5)", () => {
-    expect(benchPositions([0, 0], [400, 0], 5, 2).map((p) => p[0])).toEqual([0, 200, 400]);
-  });
-  it("nombre pair de sièges : on part du premier (8 → 1,3,5,7)", () => {
-    expect(benchPositions([0, 0], [700, 0], 8, 2).map((p) => p[0])).toEqual([0, 200, 400, 600]);
-  });
-  it("tous les sièges, un seul siège, banc oblique", () => {
-    expect(benchPositions([0, 0], [30, 40], 4, 1)).toHaveLength(4);
-    expect(benchPositions([5, 5], [50, 50], 1, 2)).toEqual([[5, 5]]);
-    const d = benchPositions([0, 0], [30, 40], 3, 1);
-    expect(d[1]).toEqual([15, 20]);
-  });
-  it("paramètres invalides", () => {
-    expect(() => benchPositions([0, 0], [1, 1], 0, 1)).toThrow(/sièges/);
-    expect(() => benchPositions([0, 0], [1, 1], 4, 0)).toThrow(/pas/);
-    expect(() => benchPositions([0, 0], [1, 1], 2.5, 1)).toThrow();
-  });
-  it("addBench : places manuelles à la suite, modèle mémorisé, salle valide", () => {
-    const r = addBench(grid(), [100, 100], [500, 100], 5, 2);
-    expect(r.ids).toEqual(["p7", "p8", "p9"]);
-    expect(r.room.points.slice(-3).map((p) => [p.label, p.source])).toEqual([[7, "manual"], [8, "manual"], [9, "manual"]]);
-    expect(r.room.seatModel).toEqual({ kind: "bench", stride: 2 });
-    expect(validateRoom(r.room)).toEqual([]);
-    expect(addBench(grid(1, 1, "validated"), [1, 1], [9, 1], 3, 1).room.status).toBe("review");
-  });
-  it("addBench deux fois : ids distincts", () => {
-    const a = addBench(grid(1, 1), [0, 0], [10, 0], 3, 1).room;
-    const b = addBench(a, [0, 50], [10, 50], 3, 1).room;
-    expect(new Set(b.points.map((p) => p.id)).size).toBe(b.points.length);
-    expect(validateRoom(b)).toEqual([]);
-  });
-});
-
-describe("cercle et rangées courbes", () => {
+describe("rangées courbes (fichiers existants)", () => {
+  const setRadial = (r: Room, center: [number, number], start: "inner" | "outer") => setNumbering(r, { rows: "radial", center, start });
   const onCircle = (cx: number, cy: number, r: number, degs: number[]): [number, number][] =>
     degs.map((d) => [cx + r * Math.cos((d * Math.PI) / 180), cy + r * Math.sin((d * Math.PI) / 180)]);
-  it("retrouve le centre et le rayon", () => {
-    const f = fitCircle(onCircle(500, 600, 300, [-130, -110, -90, -70, -50]))!;
-    expect(f.center[0]).toBeCloseTo(500, 6);
-    expect(f.center[1]).toBeCloseTo(600, 6);
-    expect(f.radius).toBeCloseTo(300, 6);
-  });
-  it("tolère un peu de bruit", () => {
-    const pts = onCircle(500, 600, 300, [-130, -110, -90, -70, -50]).map(([x, y], i): [number, number] => [x + (i % 2 ? 2 : -2), y + (i % 3 ? 1 : -1)]);
-    const f = fitCircle(pts)!;
-    expect(Math.hypot(f.center[0] - 500, f.center[1] - 600)).toBeLessThan(15);
-  });
-  it("points alignés ou trop peu : null", () => {
-    expect(fitCircle([[0, 0], [10, 10], [20, 20], [30, 30]])).toBeNull();
-    expect(fitCircle([[0, 0], [1, 1]])).toBeNull();
-  });
   const arcs = (): Room => {
     const r = newRoom("T", "T.jpg", 1000, 1000);
     const pts = [
@@ -329,10 +262,5 @@ describe("cercle et rangées courbes", () => {
     expect(startFromLine(r, [400, 727], [600, 727])).toMatchObject({ rows: "radial", start: "inner", direction: "asc" });
     // flèche sur la rangée extérieure, de droite à gauche
     expect(startFromLine(r, [660, 622], [340, 622])).toMatchObject({ rows: "radial", start: "outer", direction: "desc" });
-  });
-  it("setStraight revient à des rangées droites valides", () => {
-    const r = setStraight(setRadial(arcs(), [500, 900], "outer"));
-    expect(r.numbering).toMatchObject({ rows: "straight", center: null, start: "right", axis: "columns" });
-    expect(validateRoom(r)).toEqual([]);
   });
 });

@@ -3,11 +3,7 @@ import type { RoomStatus, RoomSummary } from "../storage/types";
 
 export const STATUS_LABELS: Record<RoomStatus, string> = {
   todo: "à faire",
-  auto: "auto",
-  review: "à vérifier",
-  validated: "validé",
-  manual: "manuel",
-  skipped: "ignoré",
+  done: "fait",
 };
 
 export function filterRooms(rooms: readonly RoomSummary[], status: RoomStatus | "all", query: string): RoomSummary[] {
@@ -16,7 +12,7 @@ export function filterRooms(rooms: readonly RoomSummary[], status: RoomStatus | 
 }
 
 export function countByStatus(rooms: readonly RoomSummary[]): Record<RoomStatus | "all", number> {
-  const c = { all: rooms.length, todo: 0, auto: 0, review: 0, validated: 0, manual: 0, skipped: 0 };
+  const c = { all: rooms.length, todo: 0, done: 0 };
   for (const r of rooms) c[r.status]++;
   return c;
 }

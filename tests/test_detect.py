@@ -7,7 +7,7 @@ import pytest
 from PIL import Image, ImageDraw
 
 from room_seat_mapper.batch import process_room, run
-from room_seat_mapper.detect import Options, detect, propose_room_area
+from room_seat_mapper.detect import Options, detect
 from room_seat_mapper.roomfile import load_room, save_room
 
 ROOT = Path(__file__).parent.parent
@@ -37,21 +37,11 @@ def test_detect_synthetic_grid():
 def test_detect_empty_image():
     det = detect(np.full((200, 200), 255, np.uint8))
     assert det.points == [] and det.note == "aucune table détectée"
-    assert propose_room_area(det, 200, 200) is None
 
 
 def test_crop_option_filters_points():
     det = detect(np.array(synthetic_plan()), Options(crop=(0, 0, 400, 700)))
     assert len(det.points) == 8  # 2 colonnes × 4 rangées
-
-
-def test_room_area_is_clamped_to_image():
-    det = detect(np.array(synthetic_plan()))
-    area = propose_room_area(det, 800, 700)
-    xs = [p[0] for p in area]
-    ys = [p[1] for p in area]
-    assert min(xs) >= 0 and max(xs) <= 800 and min(ys) >= 0 and max(ys) <= 700
-    assert min(xs) < 150 and max(xs) > 380     # englobe les tables
 
 
 @pytest.fixture
@@ -65,7 +55,7 @@ def test_process_room_writes_three_outputs(project):
     r = process_room(project, "S1", {})
     assert r.status == "ok", r
     room = load_room(project / "rooms" / "S1.room.json")
-    assert room["status"] == "auto" and len(room["points"]) == 12
+    assert room["status"] == "todo" and len(room["points"]) == 12
     assert sorted(p["label"] for p in room["points"]) == list(range(1, 13))
     assert all(p["source"] == "auto" for p in room["points"])
     rows = list(csv.DictReader(open(project / "coords" / "S1.csv")))
@@ -89,7 +79,7 @@ def test_skip_option(project):
     r = process_room(project, "S1", {"skip": "amphi à sièges"})
     assert r.status == "skipped"
     room = load_room(project / "rooms" / "S1.room.json")
-    assert room["status"] == "skipped" and room["note"] == "amphi à sièges" and room["points"] == []
+    assert room["status"] == "todo" and room["note"] == "amphi à sièges" and room["points"] == []
     assert not (project / "coords").exists()
 
 
@@ -101,13 +91,13 @@ def test_empty_detection_writes_no_csv(project):
     assert not (project / "coords" / "V.csv").exists()
 
 
-@pytest.mark.parametrize("edit", ["validated", "manual"])
+@pytest.mark.parametrize("edit", ["done", "manual"])
 def test_never_overwrites_edited_rooms_without_force(project, edit):
     process_room(project, "S1", {})
     path = project / "rooms" / "S1.room.json"
     room = load_room(path)
-    if edit == "validated":
-        room["status"] = "validated"
+    if edit == "done":
+        room["status"] = "done"
     else:
         room["points"][0]["source"] = "manual"
         room["points"][0]["x"] = 42

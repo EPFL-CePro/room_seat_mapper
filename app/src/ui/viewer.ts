@@ -1,4 +1,4 @@
-// Visionneuse canvas : image + surcouche vectorielle (contour, points, numéros, sélection, poignées).
+// Visionneuse canvas : image + surcouche vectorielle (points, numéros, sélection).
 // Zoom molette / pincement centré sur le curseur, déplacement par glisser (outil Main, Espace, bouton du milieu),
 // double-clic = ajuster. Les pastilles gardent une taille constante à l'écran. Les outils d'édition se branchent
 // par `interceptor` : s'il capture le clic, la visionneuse ne déplace pas la vue.
@@ -32,22 +32,16 @@ export interface Interceptor {
 
 export class Viewer {
   showLabels = true;
-  showArea = true;
-  showVertices = false;
   selected: ReadonlySet<string> = new Set();
   marquee: Rect | null = null;
   /** Flèche de la ligne de départ en cours de tracé (pixels écran). */
   guide: { x0: number; y0: number; x1: number; y1: number } | null = null;
-  /** Places d'un banc en cours de tracé (coordonnées image). */
-  guideDots: readonly (readonly [number, number])[] = [];
-  /** Centre des rangées courbes (coordonnées image). */
-  centerMarker: readonly [number, number] | null = null;
   /** Mode « cliquer dans l'ordre » : numéros provisoires des places déjà cliquées (les autres sont estompées). */
   labelOverride: ReadonlyMap<string, number> | null = null;
   /** Places à créer (mode « cliquer dans l'ordre »), en coordonnées image. */
   extraPoints: readonly { x: number; y: number; label: number }[] = [];
   interceptor: Interceptor | null = null;
-  forcePan = false; // outil Main
+  forcePan = false; // mode « main » (déplacer la vue)
   private ctx: CanvasRenderingContext2D;
   private bitmap: ImageBitmap | null = null;
   private room: Room | null = null;
@@ -58,7 +52,7 @@ export class Viewer {
   private captured: number | null = null;
   private pointers = new Map<number, { x: number; y: number }>();
   private css = { w: 1, h: 1, dpr: 1 };
-  private theme = { point: "#d62828", text: "#ffffff", area: "#2d6cdf", bg: "#e9e9ee", hint: "#666", select: "#f2b01e" };
+  private theme = { point: "#d62828", text: "#ffffff", bg: "#e9e9ee", hint: "#666", select: "#f2b01e" };
 
   constructor(private canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext("2d");
@@ -139,7 +133,7 @@ export class Viewer {
     this.canvas.height = Math.round(this.css.h * dpr);
     const cs = getComputedStyle(this.canvas);
     const v = (n: string, d: string) => cs.getPropertyValue(n).trim() || d;
-    this.theme = { point: v("--point", "#d62828"), text: v("--point-text", "#fff"), area: v("--area", "#2d6cdf"),
+    this.theme = { point: v("--point", "#d62828"), text: v("--point-text", "#fff"),
       bg: v("--canvas-bg", "#e9e9ee"), hint: v("--muted", "#666"), select: v("--select", "#f2b01e") };
     if (this.fitted) this.fit();
     else this.invalidate();
@@ -282,29 +276,6 @@ export class Viewer {
     const room = this.room;
     if (!room) return;
 
-    const area = room.roomArea;
-    if (this.showArea && area && area.length >= 3) {
-      ctx.strokeStyle = this.theme.area;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      area.forEach(([x, y], i) => {
-        const [sx, sy] = imageToScreen(v, x, y);
-        if (i === 0) ctx.moveTo(sx, sy);
-        else ctx.lineTo(sx, sy);
-      });
-      ctx.closePath();
-      ctx.stroke();
-      if (this.showVertices) {
-        ctx.fillStyle = this.theme.area;
-        ctx.strokeStyle = "#fff";
-        ctx.lineWidth = 1.5;
-        for (const [x, y] of area) {
-          const [sx, sy] = imageToScreen(v, x, y);
-          ctx.fillRect(sx - 6, sy - 6, 12, 12);
-          ctx.strokeRect(sx - 6, sy - 6, 12, 12);
-        }
-      }
-    }
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const override = this.labelOverride;
@@ -353,29 +324,6 @@ export class Viewer {
     }
     const g = this.guide;
     if (g) this.drawArrow(g.x0, g.y0, g.x1, g.y1);
-    for (const [x, y] of this.guideDots) {
-      const [sx, sy] = imageToScreen(v, x, y);
-      ctx.beginPath();
-      ctx.arc(sx, sy, MARKER_RADIUS - 3, 0, Math.PI * 2);
-      ctx.fillStyle = PICK_COLOR;
-      ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = this.theme.text;
-      ctx.stroke();
-    }
-    const cm = this.centerMarker;
-    if (cm) {
-      const [sx, sy] = imageToScreen(v, cm[0], cm[1]);
-      ctx.strokeStyle = this.theme.area;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(sx - 12, sy); ctx.lineTo(sx + 12, sy);
-      ctx.moveTo(sx, sy - 12); ctx.lineTo(sx, sy + 12);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(sx, sy, 6, 0, Math.PI * 2);
-      ctx.stroke();
-    }
     const m = this.marquee;
     if (m) {
       ctx.setLineDash([5, 4]);

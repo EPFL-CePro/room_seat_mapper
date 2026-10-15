@@ -1,16 +1,13 @@
 // Opérations d'édition sur une salle. Toutes pures : elles renvoient une nouvelle `Room` sans modifier l'entrée.
-// Règles : les labels restent toujours uniques et consécutifs (1..N) ; toute modification de points passe une
-// salle validée en « à vérifier » et une salle vide/ignorée en « manuel ».
-import { pointInPolygon } from "../geometry/hit";
+// Règles : les labels restent toujours uniques et consécutifs (1..N) ; toute modification de points repasse une
+// salle « faite » en « à faire ».
 import { snake, type Direction, type Start } from "../numbering/snake";
 import type { Room, RoomPoint, XY } from "./room";
 
 export type NumberingPatch = Partial<Pick<Room["numbering"], "mode" | "start" | "direction" | "rows" | "center">>;
 
 function afterPointEdit(room: Room): Room {
-  if (room.status === "validated") return { ...room, status: "review" };
-  if (room.status === "todo" || room.status === "skipped") return { ...room, status: "manual" };
-  return room;
+  return room.status === "done" ? { ...room, status: "todo" } : room;
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -65,10 +62,6 @@ export function deletePoints(room: Room, ids: ReadonlySet<string>): Room {
   return afterPointEdit({ ...room, points: compact(room.points.filter((p) => !ids.has(p.id))) });
 }
 
-export function setRoomArea(room: Room, area: XY[] | null): Room {
-  return { ...room, roomArea: area };
-}
-
 export function setStatus(room: Room, status: Room["status"]): Room {
   return room.status === status ? room : { ...room, status };
 }
@@ -80,13 +73,6 @@ export function setNumbering(room: Room, patch: NumberingPatch): Room {
     else if (patch.start === "top" || patch.start === "bottom") numbering.axis = "rows";
   }
   return { ...room, numbering };
-}
-
-/** Ids des places hors du contour de la salle (vide si pas de contour). */
-export function pointsOutsideArea(room: Room): string[] {
-  const area = room.roomArea;
-  if (!area || area.length < 3) return [];
-  return room.points.filter((p) => !pointInPolygon(p.x, p.y, area)).map((p) => p.id);
 }
 
 /** Tolérance de regroupement en rangée : 0,35 × petit côté du modèle détecté, sinon 0,35 × distance médiane au plus proche voisin. */
@@ -118,10 +104,6 @@ export function renumber(room: Room): Room {
   });
   const points = room.points.map((p) => (labels[p.id] === p.label ? p : { ...p, label: labels[p.id]! }));
   return points.every((p, i) => p === room.points[i]) ? room : afterPointEdit({ ...room, points, numbering: { ...n, mode: "snake" } });
-}
-
-export function deleteOutsideArea(room: Room): Room {
-  return deletePoints(room, new Set(pointsOutsideArea(room)));
 }
 
 // --- Numérotation guidée (J4) ----------------------------------------------------------------------------------
@@ -191,73 +173,4 @@ export function applyClickOrder(room: Room, steps: readonly OrderStep[]): Room {
   ];
   const unchanged = created.length === 0 && points.every((p, i) => p === room.points[i]);
   return unchanged ? room : afterPointEdit({ ...room, points, numbering: { ...room.numbering, mode: "click-order" } });
-}
-
-// --- Amphis (J5) : bancs et rangées courbes -----------------------------------------------------------------------
-
-/**
- * Positions des places retenues le long d'un banc : `seats` sièges régulièrement répartis du centre du premier (a)
- * au centre du dernier (b), puis une place sur `stride` en partant du premier (9 sièges, stride 2 → 1,3,5,7,9).
- */
-export function benchPositions(a: XY, b: XY, seats: number, stride: number): XY[] {
-  if (!Number.isInteger(seats) || seats < 1) throw new Error(`nombre de sièges invalide : ${seats}`);
-  if (!Number.isInteger(stride) || stride < 1) throw new Error(`pas invalide : ${stride}`);
-  if (seats === 1) return [[a[0], a[1]]];
-  const out: XY[] = [];
-  for (let i = 0; i < seats; i += stride) out.push([a[0] + ((b[0] - a[0]) * i) / (seats - 1), a[1] + ((b[1] - a[1]) * i) / (seats - 1)]);
-  return out;
-}
-
-/** Ajoute les places d'un banc (labels à la suite, source « manual ») et mémorise le modèle (bancs, pas). */
-export function addBench(room: Room, a: XY, b: XY, seats: number, stride: number): { room: Room; ids: string[] } {
-  const pos = benchPositions(a, b, seats, stride);
-  let max = 0;
-  for (const p of room.points) {
-    const m = /^p(\d+)$/.exec(p.id);
-    if (m) max = Math.max(max, Number(m[1]));
-  }
-  max = Math.max(max, room.points.length);
-  const added: RoomPoint[] = pos.map(([x, y], i) => ({
-    id: `p${max + 1 + i}`,
-    x: clamp(x, 0, room.image.width),
-    y: clamp(y, 0, room.image.height),
-    label: room.points.length + 1 + i,
-    source: "manual",
-  }));
-  const next = afterPointEdit({ ...room, points: [...room.points, ...added], seatModel: { kind: "bench", stride } });
-  return { room: next, ids: added.map((p) => p.id) };
-}
-
-/** Cercle passant au mieux par les points (moindres carrés algébriques, méthode de Kåsa) ; null si alignés ou < 3 points. */
-export function fitCircle(points: readonly XY[]): { center: XY; radius: number } | null {
-  const n = points.length;
-  if (n < 3) return null;
-  const mx = points.reduce((s, p) => s + p[0], 0) / n;
-  const my = points.reduce((s, p) => s + p[1], 0) / n;
-  let suu = 0, suv = 0, svv = 0, suuu = 0, svvv = 0, suvv = 0, svuu = 0;
-  for (const [x, y] of points) {
-    const u = x - mx;
-    const v = y - my;
-    suu += u * u; suv += u * v; svv += v * v;
-    suuu += u * u * u; svvv += v * v * v; suvv += u * v * v; svuu += v * u * u;
-  }
-  const det = suu * svv - suv * suv;
-  if (Math.abs(det) < 1e-9 * Math.max(1, suu * svv)) return null;
-  const b1 = 0.5 * (suuu + suvv);
-  const b2 = 0.5 * (svvv + svuu);
-  const uc = (b1 * svv - b2 * suv) / det;
-  const vc = (b2 * suu - b1 * suv) / det;
-  const radius = Math.sqrt(uc * uc + vc * vc + (suu + svv) / n);
-  return { center: [mx + uc, my + vc], radius };
-}
-
-/** Passe la salle en rangées courbes autour de `center` (règle complète d'un coup : jamais d'état invalide). */
-export function setRadial(room: Room, center: XY, start: "inner" | "outer" = "inner"): Room {
-  return { ...room, numbering: { ...room.numbering, rows: "radial", center, start } };
-}
-
-/** Repasse en rangées droites (côté de départ conservé s'il est valide, sinon à droite). */
-export function setStraight(room: Room): Room {
-  const start = room.numbering.start === "inner" || room.numbering.start === "outer" ? "right" : room.numbering.start;
-  return setNumbering({ ...room, numbering: { ...room.numbering, rows: "straight", center: null, start } }, { start });
 }

@@ -36,7 +36,7 @@ describe("openFiles", () => {
       f("images/A.jpg"), f("rooms/A.room.json", roomJson("A", "validated", 3)), f("images/B.jpg"),
     ]);
     expect(p.summaries).toEqual([
-      { name: "A", status: "validated", points: 3, note: "", hasImage: true },
+      { name: "A", status: "done", points: 3, note: "", hasImage: true },
       { name: "B", status: "todo", points: 0, note: "", hasImage: true },
     ]);
     expect((await p.getRoom("A"))?.points).toHaveLength(3);

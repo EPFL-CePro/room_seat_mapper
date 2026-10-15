@@ -1,14 +1,14 @@
-// Outils d'édition : sélection/déplacement, ajout, contour, main. Branchés sur la visionneuse (`Interceptor`)
+// Outils d'édition : sélection/déplacement, ajout, main. Branchés sur la visionneuse (`Interceptor`)
 // et sur la session d'édition ; toute la logique de modification est dans model/edit.ts (pur).
 import { EditorSession } from "../editor/session";
-import { nearestEdge, nearestPoint, nearestVertex, normRect, pointsInRect } from "../geometry/hit";
+import { nearestPoint, normRect, pointsInRect } from "../geometry/hit";
 import {
-  addBench, addPoint, applyClickOrder, benchPositions, deletePoints, movePoints, renumber, setNumbering, setRoomArea, startFromLine, type OrderStep,
+  addPoint, applyClickOrder, deletePoints, movePoints, renumber, setNumbering, startFromLine, type OrderStep,
 } from "../model/edit";
-import type { Room, XY } from "../model/room";
+import type { Room } from "../model/room";
 import { Viewer, type Interceptor, type PointerInfo } from "./viewer";
 
-export type Tool = "select" | "add" | "contour" | "line" | "order" | "bench" | "center" | "pan";
+export type Tool = "select" | "add" | "line" | "order" | "pan";
 
 const SIDE_FR = { top: "en haut", bottom: "en bas", left: "à gauche", right: "à droite", inner: "au centre", outer: "au bord" } as const;
 const MIN_LINE_PX = 25;
@@ -18,21 +18,14 @@ export interface ToolsHooks {
   onMessage(text: string, error?: boolean): void;
   /** Nombre de places déjà cliquées en mode « cliquer dans l'ordre » (0 = rien en cours). */
   onOrderChange(count: number): void;
-  /** Paramètres du banc à tracer : nombre de sièges dessinés et pas (une place sur N). */
-  getBench(): { seats: number; stride: number };
-  /** Clic de l'outil « centre des rangées courbes » (coordonnées image). */
-  onCenter(x: number, y: number): void;
 }
 const HIT_RADIUS = 12;
-const EDGE_RADIUS = 8;
 const CLICK_SLOP = 3; // px écran avant qu'un clic devienne un glisser
 
 type Gesture =
   | { kind: "move"; base: Room; ids: ReadonlySet<string>; start: PointerInfo; moved: boolean }
   | { kind: "marquee"; start: PointerInfo; initial: ReadonlySet<string> }
-  | { kind: "vertex"; base: Room; index: number; start: PointerInfo; moved: boolean }
-  | { kind: "line"; start: PointerInfo }
-  | { kind: "bench"; start: PointerInfo };
+  | { kind: "line"; start: PointerInfo };
 
 export class Tools implements Interceptor {
   private _tool: Tool = "select";
@@ -56,7 +49,6 @@ export class Tools implements Interceptor {
     this.cancel();
     this._tool = t;
     this.viewer.forcePan = t === "pan";
-    this.viewer.showVertices = t === "contour";
     this.viewer.invalidate();
     this.hooks.onTool(t);
   }
@@ -76,40 +68,6 @@ export class Tools implements Interceptor {
         s.apply(() => r.room);
         s.setSelection([r.id]);
       }
-      return true;
-    }
-
-    if (this._tool === "contour") {
-      const area = room.roomArea;
-      if (!area) return false;
-      const v = nearestVertex(view, area, p.sx, p.sy, HIT_RADIUS);
-      if (v >= 0) {
-        if ((p.button === 2 || p.altKey) && area.length > 3) {
-          s.apply((r) => setRoomArea(r, area.filter((_, i) => i !== v)));
-          return true;
-        }
-        this.startVertexDrag(s, v, p);
-        return true;
-      }
-      const e = nearestEdge(view, area, p.sx, p.sy, EDGE_RADIUS);
-      if (e) {
-        const next: XY[] = [...area.slice(0, e.index + 1), e.at, ...area.slice(e.index + 1)];
-        s.apply((r) => setRoomArea(r, next));
-        this.startVertexDrag(s, e.index + 1, p);
-        return true;
-      }
-      return false; // clic dans le vide : déplace la vue
-    }
-
-    if (this._tool === "center") {
-      this.hooks.onCenter(p.x, p.y);
-      return true;
-    }
-
-    if (this._tool === "bench") {
-      this.gesture = { kind: "bench", start: p };
-      this.viewer.guide = { x0: p.sx, y0: p.sy, x1: p.sx, y1: p.sy };
-      this.viewer.guideDots = [];
       return true;
     }
 
@@ -151,11 +109,6 @@ export class Tools implements Interceptor {
     return true;
   }
 
-  private startVertexDrag(s: EditorSession, index: number, start: PointerInfo): void {
-    s.beginDrag();
-    this.gesture = { kind: "vertex", base: s.room, index, start, moved: false };
-  }
-
   move(p: PointerInfo): void {
     const g = this.gesture;
     const s = this.getSession();
@@ -165,23 +118,8 @@ export class Tools implements Interceptor {
       if (!g.moved && !slop) return;
       g.moved = true;
       s.dragTo((b) => movePoints(b, g.ids, p.x - g.start.x, p.y - g.start.y), g.base);
-    } else if (g.kind === "vertex") {
-      if (!g.moved && !slop) return;
-      g.moved = true;
-      const w = g.base.image.width;
-      const h = g.base.image.height;
-      s.dragTo((b) => setRoomArea(b, b.roomArea!.map((v, i): XY => (i === g.index ? [Math.min(w, Math.max(0, p.x)), Math.min(h, Math.max(0, p.y))] : v))), g.base);
     } else if (g.kind === "line") {
       this.viewer.guide = { x0: g.start.sx, y0: g.start.sy, x1: p.sx, y1: p.sy };
-      this.viewer.invalidate();
-    } else if (g.kind === "bench") {
-      this.viewer.guide = { x0: g.start.sx, y0: g.start.sy, x1: p.sx, y1: p.sy };
-      try {
-        const { seats, stride } = this.hooks.getBench();
-        this.viewer.guideDots = benchPositions([g.start.x, g.start.y], [p.x, p.y], seats, stride);
-      } catch {
-        this.viewer.guideDots = [];
-      }
       this.viewer.invalidate();
     } else {
       const view = this.viewer.currentView;
@@ -198,27 +136,9 @@ export class Tools implements Interceptor {
     this.gesture = null;
     this.viewer.marquee = null;
     this.viewer.guide = null;
-    this.viewer.guideDots = [];
     if (g && s && g.kind === "line") this.applyLine(s, g.start, _p);
-    else if (g && s && g.kind === "bench") this.applyBench(s, g.start, _p);
     else if (g && s && g.kind !== "marquee") s.endDrag(true);
     this.viewer.invalidate();
-  }
-
-  private applyBench(s: EditorSession, a: PointerInfo, b: PointerInfo): void {
-    if (Math.hypot(b.sx - a.sx, b.sy - a.sy) < MIN_LINE_PX) {
-      this.hooks.onMessage("Banc trop court : tracez du centre du 1er siège au centre du dernier.", true);
-      return;
-    }
-    try {
-      const { seats, stride } = this.hooks.getBench();
-      const res = addBench(s.room, [a.x, a.y], [b.x, b.y], seats, stride);
-      s.apply(() => res.room);
-      s.setSelection(res.ids);
-      this.hooks.onMessage(`${res.ids.length} place(s) ajoutée(s) : ${seats} sièges, une place sur ${stride}. Renumérotez quand tous les bancs sont tracés.`);
-    } catch (e) {
-      this.hooks.onMessage((e as Error).message, true);
-    }
   }
 
   private applyLine(s: EditorSession, a: PointerInfo, b: PointerInfo): void {
@@ -242,8 +162,7 @@ export class Tools implements Interceptor {
     this.gesture = null;
     this.viewer.marquee = null;
     this.viewer.guide = null;
-    this.viewer.guideDots = [];
-    if (g && g.kind !== "marquee" && g.kind !== "line" && g.kind !== "bench") this.getSession()?.endDrag(false);
+    if (g && g.kind !== "marquee" && g.kind !== "line") this.getSession()?.endDrag(false);
     this.viewer.invalidate();
   }
 

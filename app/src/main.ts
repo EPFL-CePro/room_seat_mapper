@@ -1,11 +1,10 @@
 import { EditorSession } from "./editor/session";
-import {
-  deleteOutsideArea, fitCircle, pointsOutsideArea, renumber, rowTolerance, setNumbering, setRadial, setRoomArea, setStatus, setStraight,
-} from "./model/edit";
-import { checkRoom, newRoom, roomToCsv, type Room, type XY } from "./model/room";
+import { setStatus } from "./model/edit";
+import { checkRoom, newRoom, roomToCsv, type Room } from "./model/room";
 import { renderCheckJpeg } from "./render/check";
 import { fsaSupported, openDirectory, pickProjectDirectory } from "./storage/fsa";
 import { openFiles, type PickedFile } from "./storage/files";
+import { openServerProject } from "./storage/http";
 import type { Project, RoomSummary } from "./storage/types";
 import { makeZip, type ZipEntry } from "./storage/zip";
 import { RoomList } from "./ui/roomList";
@@ -27,9 +26,6 @@ interface Current {
 }
 
 const AUTOSAVE_MS = 1500;
-const START_FR = { top: "en haut", bottom: "en bas", left: "à gauche", right: "à droite", inner: "côté centre", outer: "côté extérieur" } as const;
-const STRAIGHT_STARTS = [["right", "à droite"], ["left", "à gauche"], ["top", "en haut"], ["bottom", "en bas"]] as const;
-const RADIAL_STARTS = [["inner", "rangée côté centre"], ["outer", "rangée côté extérieur"]] as const;
 const viewer = new Viewer($<HTMLCanvasElement>("canvas"));
 let project: Project | null = null;
 let summaries: RoomSummary[] = [];
@@ -43,8 +39,6 @@ let saving: Promise<boolean> = Promise.resolve(true);
 const ORDER_HELP = "Cliquez les places dans l'ordre (un clic dans le vide crée une place). Entrée : terminer · Retour arrière : annuler le dernier clic · Échap : abandonner.";
 const TOOL_HELP: Partial<Record<Tool, string>> = {
   line: "Tracez une flèche sur la 1re rangée, de la 1re place vers la suivante : le serpentin en découle.",
-  bench: "Tracez du centre du 1er siège au centre du dernier siège d'un banc : les places retenues sont posées (réglages à droite).",
-  center: "Cliquez le centre des rangées courbes (ou sélectionnez 3 places d'une rangée et « Centre d'après la sélection »).",
   order: ORDER_HELP,
 };
 const tools = new Tools(viewer, () => current?.session ?? null, {
@@ -56,20 +50,6 @@ const tools = new Tools(viewer, () => current?.session ?? null, {
     if (TOOL_HELP[t]) setMessage(TOOL_HELP[t]!);
   },
   onMessage: (text, error) => setMessage(text, error),
-  getBench() {
-    const seats = Number($<HTMLInputElement>("bench-seats").value);
-    const stride = Number($<HTMLSelectElement>("bench-stride").value);
-    if (!Number.isInteger(seats) || seats < 1) throw new Error("Nombre de sièges invalide (entier ≥ 1).");
-    return { seats, stride };
-  },
-  onCenter(x, y) {
-    const room = current?.session.room;
-    if (!room) return;
-    const start = room.numbering.start === "outer" ? "outer" : "inner";
-    apply((r) => setRadial(r, [x, y], start));
-    tools.setTool("select");
-    setMessage("Centre défini : choisissez le départ (intérieur/extérieur) et le sens, puis « Renuméroter ».");
-  },
   onOrderChange(count) {
     const b = $<HTMLButtonElement>("finish-order");
     b.disabled = count === 0;
@@ -94,60 +74,10 @@ function hasUnsaved(): boolean {
 function renderPanel(): void {
   const c = current;
   const room = c?.session.room ?? null;
-  const dl = $("info");
-  dl.replaceChildren();
-  const add = (k: string, v: string) => {
-    const dt = document.createElement("dt");
-    dt.textContent = k;
-    const dd = document.createElement("dd");
-    dd.textContent = v;
-    dl.append(dt, dd);
-  };
-  if (c && room) {
-    add("Salle", c.name);
-    add("Places", String(room.points.length));
-    add("Numérotation", `${room.numbering.mode === "click-order" ? "ordre cliqué" : "serpentin"}, départ ${START_FR[room.numbering.start]}`);
-    add("Modèle", room.seatModel.kind === "bench" ? `bancs, une place sur ${room.seatModel.stride}` : "tables");
-    const out = pointsOutsideArea(room).length;
-    if (out > 0) add("Hors contour", String(out));
-    const manual = room.points.filter((p) => p.source === "manual").length;
-    if (manual > 0) add("Saisies à la main", String(manual));
-    if (room.note) add("Note", room.note);
-  }
-
   const has = !!room;
-  const sel = (id: string) => $<HTMLSelectElement>(id);
   const btn = (id: string) => $<HTMLButtonElement>(id);
-  sel("status").disabled = !has;
-  if (room) sel("status").value = room.status;
-  btn("validate").disabled = !has || room?.status === "validated";
-  btn("to-review").disabled = !has || room?.status === "review";
-  const radial = room?.numbering.rows === "radial";
-  const startSel = sel("num-start");
-  const wanted = radial ? RADIAL_STARTS : STRAIGHT_STARTS;
-  if (startSel.options.length !== wanted.length || startSel.options[0]?.value !== wanted[0][0])
-    startSel.replaceChildren(...wanted.map(([v, t]) => new Option(t, v)));
-  startSel.disabled = !has;
-  sel("num-dir").disabled = !has;
-  sel("num-rows").disabled = !has;
-  if (room) {
-    startSel.value = room.numbering.start;
-    sel("num-dir").value = room.numbering.direction;
-    sel("num-rows").value = room.numbering.rows;
-    const [asc, desc] = radial ? ["sens horaire (↻)", "sens antihoraire (↺)"] : ["sens croissant (↓ ou →)", "sens décroissant (↑ ou ←)"];
-    const dirSel = sel("num-dir");
-    dirSel.options[0]!.text = asc;
-    dirSel.options[1]!.text = desc;
-  }
-  $("center-row").hidden = !(radial || tools.tool === "center");
-  const center = room?.numbering.center;
-  $("center-info").textContent = center ? `Centre : (${Math.round(center[0])}, ${Math.round(center[1])})` : "";
-  btn("renumber").disabled = !has || room!.points.length === 0;
-  btn("area-create").disabled = !has;
-  btn("area-create").textContent = room?.roomArea ? "Réinitialiser le contour" : "Créer le contour";
-  btn("area-remove").disabled = !has || !room?.roomArea;
-  btn("area-prune").disabled = !has || pointsOutsideArea(room!).length === 0;
-  btn("area-prune").textContent = `Retirer les places hors contour${room && pointsOutsideArea(room).length ? ` (${pointsOutsideArea(room).length})` : ""}`;
+  btn("validate").disabled = !has || room?.status === "done";
+  btn("to-review").disabled = !has || room?.status === "todo";
   btn("undo").disabled = !c?.session.canUndo;
   btn("redo").disabled = !c?.session.canRedo;
 
@@ -276,8 +206,6 @@ async function exportZip(): Promise<void> {
 
 function onSessionChange(c: Current): void {
   viewer.selected = c.session.selection;
-  const n = c.session.room.numbering;
-  viewer.centerMarker = n.rows === "radial" ? n.center : null;
   viewer.setRoom(c.session.room);
   refreshSummary(c.name, c.session.room);
   renderPanel();
@@ -374,18 +302,6 @@ function apply(fn: (r: Room) => Room): void {
   }
 }
 
-function proposeArea(room: Room): XY[] {
-  const { width: w, height: h } = room.image;
-  const pad = Math.max(30, 0.04 * Math.min(w, h));
-  if (room.points.length === 0) return [[0.05 * w, 0.05 * h], [0.95 * w, 0.05 * h], [0.95 * w, 0.95 * h], [0.05 * w, 0.95 * h]];
-  const xs = room.points.map((p) => p.x);
-  const ys = room.points.map((p) => p.y);
-  const p = pad + rowTolerance(room);
-  const x0 = Math.max(0, Math.min(...xs) - p), x1 = Math.min(w, Math.max(...xs) + p);
-  const y0 = Math.max(0, Math.min(...ys) - p), y1 = Math.min(h, Math.max(...ys) + p);
-  return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-}
-
 async function gotoNeighbor(delta: 1 | -1): Promise<void> {
   if (!current) return;
   const next = list.neighbor(current.name, delta);
@@ -408,39 +324,8 @@ $<HTMLInputElement>("show-labels").addEventListener("change", (e) => {
   viewer.showLabels = (e.target as HTMLInputElement).checked;
   viewer.invalidate();
 });
-$<HTMLInputElement>("show-area").addEventListener("change", (e) => {
-  viewer.showArea = (e.target as HTMLInputElement).checked;
-  viewer.invalidate();
-});
-$<HTMLSelectElement>("status").addEventListener("change", (e) => apply((r) => setStatus(r, (e.target as HTMLSelectElement).value as Room["status"])));
-$("validate").addEventListener("click", () => apply((r) => setStatus(r, "validated")));
-$("to-review").addEventListener("click", () => apply((r) => setStatus(r, "review")));
-$<HTMLSelectElement>("num-start").addEventListener("change", (e) => apply((r) => setNumbering(r, { start: (e.target as HTMLSelectElement).value as Room["numbering"]["start"] })));
-$<HTMLSelectElement>("num-dir").addEventListener("change", (e) => apply((r) => setNumbering(r, { direction: (e.target as HTMLSelectElement).value as "asc" | "desc" })));
-$<HTMLSelectElement>("num-rows").addEventListener("change", (e) => {
-  const want = (e.target as HTMLSelectElement).value;
-  const room = current?.session.room;
-  if (!room) return;
-  if (want === "straight") apply(setStraight);
-  else if (room.numbering.center) apply((r) => setRadial(r, r.numbering.center!, "inner"));
-  else tools.setTool("center");
-  renderPanel();
-});
-$("center-pick").addEventListener("click", () => tools.setTool("center"));
-$("center-fit").addEventListener("click", () => {
-  const c = current;
-  if (!c) return;
-  const sel = c.session.room.points.filter((p) => c.session.selection.has(p.id));
-  const fit = fitCircle(sel.map((p) => [p.x, p.y] as const));
-  if (!fit) return setMessage("Sélectionnez au moins 3 places non alignées, prises sur une même rangée courbe.", true);
-  apply((r) => setRadial(r, fit.center, r.numbering.start === "outer" ? "outer" : "inner"));
-  tools.setTool("select");
-  setMessage(`Centre estimé en (${Math.round(fit.center[0])}, ${Math.round(fit.center[1])}), rayon de la rangée ≈ ${Math.round(fit.radius)} px.`);
-});
-$("renumber").addEventListener("click", () => apply(renumber));
-$("area-create").addEventListener("click", () => apply((r) => setRoomArea(r, proposeArea(r))));
-$("area-remove").addEventListener("click", () => apply((r) => setRoomArea(r, null)));
-$("area-prune").addEventListener("click", () => apply(deleteOutsideArea));
+$("validate").addEventListener("click", () => apply((r) => setStatus(r, "done")));
+$("to-review").addEventListener("click", () => apply((r) => setStatus(r, "todo")));
 $("finish-order").addEventListener("click", () => tools.commitOrder());
 $("save").addEventListener("click", () => void save());
 $("export-zip").addEventListener("click", () => void exportZip());
@@ -460,9 +345,7 @@ document.addEventListener("keydown", (e) => {
   else if (k === "escape") current?.session.setSelection([]);
   else if (k === "v") tools.setTool("select");
   else if (k === "a") tools.setTool("add");
-  else if (k === "c") tools.setTool("contour");
   else if (k === "l") tools.setTool("line");
-  else if (k === "b") tools.setTool("bench");
   else if (k === "o") tools.setTool("order");
   else if (k === "h") tools.setTool("pan");
   else if (k === "pageup") void gotoNeighbor(-1);
@@ -477,3 +360,10 @@ window.addEventListener("beforeunload", (e) => {
     e.returnValue = "";
   }
 });
+
+// Lancée par start.sh, la page est servie par le serveur local, qui donne accès à data/ sans fenêtre de choix de dossier
+// (lecture et enregistrement directs). Autrement (serveur de développement, fichier statique) : boutons « Ouvrir ».
+if (document.querySelector('meta[name="room-seat-mapper-server"]'))
+  void openServerProject()
+    .then((p) => (p ? load(p) : undefined))
+    .catch((e) => setMessage((e as Error).message, true));

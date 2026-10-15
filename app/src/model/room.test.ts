@@ -32,6 +32,14 @@ describe("validation", () => {
     Object.assign(r.numbering, { rows: "radial", start: "inner", center: [500, 100] });
     expect(validateRoom(r)).toEqual([]);
   });
+  it("anciens statuts : validated → done, les autres → todo", () => {
+    const status = (v: string) => checkRoom({ ...newRoom("X", "X.jpg", 10, 10), status: v }).status;
+    expect(["validated", "auto", "review", "manual", "skipped", "todo", "done"].map(status))
+      .toEqual(["done", "todo", "todo", "todo", "todo", "todo", "done"]);
+  });
+  it("un ancien roomArea est toléré", () => {
+    expect(validateRoom({ ...newRoom("X", "X.jpg", 10, 10), roomArea: [[0, 0], [1, 1], [2, 2]] })).toEqual([]);
+  });
   it("racine non objet", () => expect(validateRoom([])).toEqual(["la racine doit être un objet"]));
 
   const base = () => newRoom("X", "X.jpg", 1000, 1000);
@@ -40,7 +48,6 @@ describe("validation", () => {
     ["version", (r) => (r.version = 2)],
     ["id vide", (r) => (r.id = "")],
     ["largeur nulle", (r) => (r.image.width = 0)],
-    ["roomArea trop courte", (r) => (r.roomArea = [[0, 0], [1, 1]])],
     ["center manquant", (r) => (r.numbering.rows = "radial")],
     ["inner avec rangées droites", (r) => (r.numbering.start = "inner")],
     ["zone invalide", (r) => (r.zones = [{ kind: "x", polygon: [] }])],

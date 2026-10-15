@@ -1,20 +1,11 @@
 // Image de contrôle (check/<salle>.jpg) : points et numéros dessinés sur l'image de base, à sa taille d'origine.
-// Même rendu que room_seat_mapper/render.py (pastilles rouges numérotées, contour bleu).
+// Même rendu que room_seat_mapper/render.py (pastilles rouges numérotées).
 import type { Room } from "../model/room";
 
 export function drawCheck(ctx: CanvasRenderingContext2D, bitmap: ImageBitmap, room: Room): void {
   const { width, height } = bitmap;
   ctx.drawImage(bitmap, 0, 0);
   const fs = Math.max(13, Math.floor(Math.min(width, height) * 0.011));
-  const area = room.roomArea;
-  if (area && area.length >= 3) {
-    ctx.strokeStyle = "rgb(30, 90, 220)";
-    ctx.lineWidth = Math.max(2, Math.floor(fs / 6));
-    ctx.beginPath();
-    area.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
-    ctx.closePath();
-    ctx.stroke();
-  }
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.font = `bold ${fs}px system-ui, sans-serif`;

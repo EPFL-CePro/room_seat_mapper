@@ -12,7 +12,9 @@ import tempfile
 from pathlib import Path
 
 SCHEMA_VERSION = 1
-STATUSES = ("todo", "auto", "review", "validated", "manual", "skipped")
+STATUSES = ("todo", "done")
+# Anciens statuts (fichiers créés avant la simplification) : « validated » devient « done », tous les autres « todo ».
+LEGACY_STATUSES = {"auto": "todo", "review": "todo", "manual": "todo", "skipped": "todo", "validated": "done"}
 SOURCES = ("auto", "manual")
 NUMBERING_MODES = ("snake", "click-order", "manual")
 STARTS = ("right", "left", "top", "bottom", "inner", "outer")
@@ -50,7 +52,6 @@ def new_room(room_id: str, image_file: str, width: int, height: int) -> dict:
         "image": {"file": image_file, "width": width, "height": height},
         "status": "todo",
         "note": "",
-        "roomArea": None,
         "seatModel": {"kind": "table", "stride": 1},
         "points": [],
         "numbering": {"mode": "snake", "start": "right", "axis": "columns", "direction": "asc",
@@ -80,15 +81,10 @@ def validate_room(data) -> list[str]:
         if not (_is_int(w) and w > 0 and _is_int(h) and h > 0):
             err.append("image.width/height : entiers > 0 requis")
             w = h = None
-    if data.get("status") not in STATUSES:
+    if data.get("status") not in STATUSES and data.get("status") not in LEGACY_STATUSES:
         err.append(f"status : {data.get('status')!r} inconnu")
     if "note" in data and not isinstance(data["note"], str):
         err.append("note : chaîne requise")
-
-    area = data.get("roomArea")
-    if area is not None:
-        if not (isinstance(area, list) and len(area) >= 3 and all(_is_xy(p) for p in area)):
-            err.append("roomArea : null ou polygone d'au moins 3 points [x, y]")
 
     sm = data.get("seatModel")
     if not isinstance(sm, dict) or sm.get("kind") not in SEAT_KINDS:
@@ -163,7 +159,8 @@ def check_room(data) -> dict:
     errors = validate_room(data)
     if errors:
         raise RoomFileError(errors)
-    return data
+    legacy = LEGACY_STATUSES.get(data["status"])
+    return {**data, "status": legacy} if legacy else data
 
 
 def load_room(path: str | os.PathLike) -> dict:
@@ -177,7 +174,7 @@ def load_room(path: str | os.PathLike) -> dict:
 
 def save_room(path: str | os.PathLike, data: dict) -> None:
     """Valide puis écrit de façon atomique (fichier temporaire + remplacement)."""
-    check_room(data)
+    data = check_room(data)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")

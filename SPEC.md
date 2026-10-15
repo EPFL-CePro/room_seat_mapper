@@ -14,7 +14,7 @@ Décisions prises :
 - Navigateurs : **Chromium et Firefox** → l'accès direct aux fichiers (File System Access) est un
   confort optionnel ; le chemin de référence est l'import/export de fichiers.
 - **Seule la salle principale est traitée** : tout ce qui est hors de ses murs (salles voisines, sièges
-  d'autres salles) est exclu. Un contour de salle est donc une notion de la v1 (§3, `roomArea`).
+  d'autres salles) est exclu : le lot Python l'isole (`split`, `crop`), et l'éditeur permet d'encadrer puis supprimer le surplus.
 - Hors périmètre v1 : détection dans le navigateur, apprentissage par l'exemple, séparations mobiles
   à l'intérieur d'une salle (cas particulier, à étudier plus tard).
 
@@ -38,9 +38,8 @@ Source de vérité d'une salle. Un fichier par salle dans `rooms/` (§8).
   "version": 1,
   "id": "AAC_014",
   "image": { "file": "AAC_014.jpg", "width": 2202, "height": 2373 },
-  "status": "auto",                 // todo | auto | review | validated | manual | skipped
+  "status": "todo",                 // todo | done (anciens statuts lus : validated → done, les autres → todo)
   "note": "",                       // texte libre (ex. raison d'un skip)
-  "roomArea": [[120,90],[2050,90],[2050,2200],[120,2200]],   // contour de la salle principale (polygone, px image) ; null = image entière
   "seatModel": { "kind": "table", "stride": 1 },              // table (1 point par table) | bench (places le long d'une table fixe) ; stride = 1 place sur N retenue, en partant de la 1re place de chaque table (amphis `CE_1_1` : 2)
   "points": [
     { "id": "p1", "x": 1466, "y": 797, "label": 1, "source": "auto" }   // source: auto | manual
@@ -77,7 +76,7 @@ Paquet installable (`pyproject.toml` existant) remplaçant le script du prototyp
   **même algorithme que le TypeScript** (voir §6) ; sert de référence croisée.
 - `room_seat_mapper/roomfile.py` : lecture/écriture/validation de `room.json` et export CSV.
 - `room_seat_mapper/cli.py` : `python -m room_seat_mapper detect <projet> [salle ...]` ; lit `images/`, écrit/maj
-  `rooms/<salle>.room.json`, `coords/<salle>.csv` et `check/<salle>.jpg` (statut `auto`, ou `skipped` avec note), sans jamais écraser un statut `validated`
+  `rooms/<salle>.room.json`, `coords/<salle>.csv` et `check/<salle>.jpg` (statut `todo`, avec note si la salle est ignorée), sans jamais écraser un statut `done`
   ni des points `manual` sans `--force`. Les overrides du prototype vivent dans un fichier de lot
   (`rooms.json`), pas dans le modèle de l'application.
 - Le dossier `prototype/` reste intact (images sources en lecture seule).
@@ -130,8 +129,8 @@ déplacement groupé, renumérotation) ; la sauvegarde est déclenchée après s
 la fermeture de l'éditeur.
 
 ### 5.5 Statuts
-`todo → auto → review → validated`, plus `manual` (aucune détection, saisie à la main) et `skipped`.
-Toute modification d'un point d'une salle `validated` la repasse en `review`. Statut modifiable à la main.
+`todo` ou `done`. Toute modification d'un point d'une salle `done` la repasse en `todo`. Boutons Valider / À corriger.
+Simplifié le 15 oct. 2026 (6 statuts → 2) ; les anciens fichiers sont lus : `validated` → `done`, les autres → `todo`.
 
 ## 6. Numérotation
 Une **rangée** est un ensemble de places alignées (droite ou arc). La numérotation parcourt une rangée **sans
@@ -157,7 +156,7 @@ numérotation et n'est pas une règle de numérotation.
 ## 7. Détection dans le temps (v2)
 Relance : le lot ne touche pas aux `source: "manual"`, retire/remplace les `auto` situés hors zones
 exclues, ajoute ceux qui ne chevauchent aucun point conservé (distance < ½ petite dimension du modèle),
-puis renumérote selon `numbering`. Zones d'inclusion/exclusion supplémentaires (en plus de `roomArea`) :
+puis renumérote selon `numbering`. Zones d'inclusion/exclusion supplémentaires (réservées) :
 `zones: [{ kind: include|exclude, polygon: [[x,y],…] }]`, schéma réservé dès la v1 (`zones: []`).
 Les séparations mobiles à l'intérieur d'une salle sont un cas particulier, hors v1.
 
@@ -211,11 +210,11 @@ pour que `coords/` ne contienne **que des CSV** (exigence confirmée).
 3. **J2 — Visionneuse** : liste des salles, chargement dossier/fichiers, canvas zoom/pan, affichage des points.
    *État : **fait** (lecture seule). `app/` : `npm run dev` / `build` / `test` / `e2e` (navigateur réel, `E2E_PROJECT`, `E2E_CHROME`).
    Chargement par `<input webkitdirectory>` ou fichiers (Chromium et Firefox) ; l'accès direct File System Access vient avec l'écriture (J3).*
-4. **J3 — Édition** : outils sélection/ajout/suppression, contour de la salle (`roomArea`), annuler/rétablir,
+4. **J3 — Édition** : outils sélection/ajout/suppression, annuler/rétablir,
    renumérotation, statuts, écriture de `coords/` + `check/`.
    *État : **fait**. Sélection (clic, Maj+clic, encadrement), déplacement, ajout, suppression (labels recompactés 1..N),
-   contour éditable (coins, ajout/retrait), annuler/rétablir (instantanés immuables ; un glisser = une entrée), renumérotation
-   (départ + sens), statuts (modifier une salle validée → « à vérifier »), places hors contour. Écriture : directe
+   annuler/rétablir (instantanés immuables ; un glisser = une entrée), renumérotation
+   (départ + sens), statuts (modifier une salle faite → « à faire »). Écriture : directe
    (`rooms/`, `coords/`, `check/` ensemble ; enregistrement automatique 1,5 s et au changement de salle) sur Chromium ;
    zip des salles modifiées sur Firefox. Écarts avec le plan initial : historique par instantanés plutôt que par commandes ;
    la reprise du travail non exporté via IndexedDB (§8) n'est pas faite (avertissement à la fermeture à la place).
@@ -251,7 +250,7 @@ de chaque table (9 places → 1,3,5,7,9 ; 5 places → 1,3,5) ; amphis = `seatMo
 (droites ou courbes) qui continue à travers les allées ; seule la salle principale est traitée ; trois dossiers
 `images/` `check/` `coords/` (+ `rooms/` interne).
 
-Décidé (suite) : `coords/` ne contient que des CSV ; `rooms/` garde les `room.json` ; le contour de la salle est proposé
-automatiquement (rectangle englobant) puis ajustable dans l'éditeur ; séparations mobiles = plus tard, sur un exemple réel.
+Décidé (suite) : `coords/` ne contient que des CSV ; `rooms/` garde les `room.json` ; le contour de la salle et les 6 statuts ont été
+retirés (15 oct. 2026) pour simplifier l'outil ; séparations mobiles = plus tard, sur un exemple réel.
 
 Ouvert : parité des chaises (8 chaises → 1,3,5,7 ?), à confirmer.
