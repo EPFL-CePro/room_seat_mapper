@@ -18,6 +18,3 @@ venv/
 # Node
 node_modules/
 app/dist/
-
-# Dossier de travail local (images, rooms, coords, check)
-data/
