@@ -4,6 +4,7 @@ Il remplace la fenêtre de choix de dossier du navigateur (utile quand elle ne f
 l'enregistrement direct dans tous les navigateurs. Uniquement pour 127.0.0.1 ; aucune dépendance.
 
   GET  /api/project                   salles : nom, fichier image, contenu du room.json (ou null)
+  GET  /api/changes                   {"generation": n} : n augmente à chaque changement extérieur des fichiers
   GET  /data/images/<fichier>         plan d'une salle
   PUT  /data/rooms/<salle>.room.json  état de travail (validé avant écriture)
   PUT  /data/coords/<salle>.csv       résultat x,y,label
@@ -21,6 +22,7 @@ import mimetypes
 import os
 import re
 import tempfile
+import threading
 from functools import partial
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -62,6 +64,45 @@ def atomic_write(path: Path, data: bytes) -> None:
         raise
 
 
+class ChangeWatcher:
+    """Détecte les modifications de fichiers faites hors de l'application (plans ajoutés, détection relancée, application
+    reconstruite…) pour que la page se recharge. Les écritures du serveur lui-même ne comptent pas (sinon chaque
+    enregistrement automatique rechargerait la page) : elles passent par `own_write`, sous le même verrou que `poll`."""
+
+    def __init__(self, dirs: list[Path]):
+        self.dirs = dirs
+        self.lock = threading.Lock()
+        self.generation = 0
+        self.fingerprint = self._scan()
+
+    def _scan(self) -> int:
+        items = []
+        for d in self.dirs:
+            for p in d.rglob("*") if d.is_dir() else []:
+                if p.name.startswith(".") or p.name.endswith(".tmp"):   # fichiers cachés, écritures atomiques en cours
+                    continue
+                try:
+                    st = p.stat()
+                except OSError:  # supprimé pendant le parcours
+                    continue
+                if p.is_file():
+                    items.append((str(p), st.st_mtime_ns, st.st_size))
+        return hash(tuple(sorted(items)))
+
+    def poll(self) -> int:
+        with self.lock:
+            fp = self._scan()
+            if fp != self.fingerprint:
+                self.fingerprint = fp
+                self.generation += 1
+            return self.generation
+
+    def own_write(self, path: Path, data: bytes) -> None:
+        with self.lock:
+            atomic_write(path, data)
+            self.fingerprint = self._scan()
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, project: Path, port: int, **kwargs):
         self.project = project
@@ -94,6 +135,9 @@ class Handler(SimpleHTTPRequestHandler):
         parts = self._route()
         if parts == ["api", "project"]:
             body = json.dumps({"rooms": list_project(self.project)}, ensure_ascii=False).encode()
+            return self._send(HTTPStatus.OK, body, "application/json; charset=utf-8")
+        if parts == ["api", "changes"]:
+            body = json.dumps({"generation": self.server.watcher.poll()}).encode()
             return self._send(HTTPStatus.OK, body, "application/json; charset=utf-8")
         if len(parts) == 3 and parts[:2] == ["data", "images"]:
             name = unquote(parts[2])
@@ -132,13 +176,15 @@ class Handler(SimpleHTTPRequestHandler):
                 check_room(json.loads(body.decode("utf-8")))
             except (ValueError, UnicodeDecodeError, RoomFileError) as e:  # RoomFileError est une ValueError
                 return self._send(HTTPStatus.BAD_REQUEST, f"room.json invalide : {e}".encode())
-        atomic_write(self.project / sub / name, body)
+        self.server.watcher.own_write(self.project / sub / name, body)
         self._send(HTTPStatus.NO_CONTENT)
 
 
 def make_server(project: Path, static: Path, port: int) -> ThreadingHTTPServer:
     handler = partial(Handler, project=project.resolve(), port=port, directory=str(static))
-    return ThreadingHTTPServer(("127.0.0.1", port), handler)
+    server = ThreadingHTTPServer(("127.0.0.1", port), handler)
+    server.watcher = ChangeWatcher([project / "images", project / "rooms", static])  # type: ignore[attr-defined]
+    return server
 
 
 def serve(project: Path, static: Path, port: int) -> None:

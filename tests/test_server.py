@@ -115,3 +115,33 @@ def test_wrong_host_header_is_refused(srv):
         conn.request(method, path, body=b"x" if method == "PUT" else None, headers={"Host": "evil.example"})
         assert conn.getresponse().status == 403
         conn.close()
+
+
+def generation(base):
+    status, body = call(base + "/api/changes")
+    assert status == 200
+    return json.loads(body)["generation"]
+
+
+def test_changes_counts_external_edits_only(srv):
+    base, project, _ = srv
+    g0 = generation(base)
+    assert generation(base) == g0                                    # rien n'a changé
+    room = json.dumps(new_room("B", "B.png", 20, 20)).encode()
+    assert call(base + "/data/rooms/B.room.json", "PUT", room)[0] == 204
+    assert call(base + "/data/check/B.jpg", "PUT", b"\xff\xd8jpeg")[0] == 204
+    assert generation(base) == g0                                    # écritures de l'application : pas de rechargement
+    (project / "coords").mkdir(exist_ok=True)
+    (project / "coords" / "Z.csv").write_text("x,y,label\n")
+    (project / "images" / ".hidden").write_text("x")
+    (project / "rooms" / "A.room.json.123.tmp").write_text("x")
+    assert generation(base) == g0                                    # sorties, fichiers cachés et temporaires ignorés
+    (project / "images" / "D.webp").write_bytes(b"NEW")
+    assert generation(base) == g0 + 1                                # nouveau plan
+    assert generation(base) == g0 + 1
+    (project / "rooms" / "A.room.json").write_text(json.dumps(new_room("A", "A.jpg", 11, 11)))
+    assert generation(base) == g0 + 2                                # room.json réécrit (ex. détection relancée)
+    (project / "images" / "D.webp").unlink()
+    assert generation(base) == g0 + 3                                # suppression
+    (project.parent / "dist" / "index.html").write_text("<html><head></head>v2</html>")
+    assert generation(base) == g0 + 4                                # application reconstruite

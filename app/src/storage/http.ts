@@ -52,3 +52,32 @@ export async function openServerProject(base = ""): Promise<Project | null> {
     writer: makeHttpWriter(base),
   };
 }
+
+/**
+ * Surveille les changements de fichiers signalés par le serveur (`/api/changes`). `onChange` est appelé à chaque nouveau
+ * changement ; s'il renvoie false (rechargement impossible pour l'instant), il sera rappelé au prochain tour.
+ * Les erreurs réseau (serveur arrêté, redémarré) sont ignorées. Renvoie une fonction qui arrête la surveillance.
+ */
+export function watchServerChanges(onChange: () => Promise<boolean>, { base = "", intervalMs = 2000 } = {}): () => void {
+  let known: number | null = null;
+  let stopped = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tick = async () => {
+    try {
+      const res = await fetch(`${base}/api/changes`, { headers: { Accept: "application/json" } });
+      if (res.ok) {
+        const { generation } = (await res.json()) as { generation: number };
+        if (known === null) known = generation;
+        else if (generation !== known && !stopped && (await onChange())) known = generation;
+      }
+    } catch {
+      // serveur momentanément injoignable : on réessaie au prochain tour
+    }
+    if (!stopped) timer = setTimeout(tick, intervalMs);
+  };
+  void tick();
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+  };
+}

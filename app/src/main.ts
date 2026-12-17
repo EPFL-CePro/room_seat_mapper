@@ -4,7 +4,7 @@ import { checkRoom, newRoom, roomToCsv, type Room } from "./model/room";
 import { renderCheckJpeg } from "./render/check";
 import { fsaSupported, openDirectory, pickProjectDirectory } from "./storage/fsa";
 import { openFiles, type PickedFile } from "./storage/files";
-import { openServerProject } from "./storage/http";
+import { openServerProject, watchServerChanges } from "./storage/http";
 import type { Project, RoomSummary } from "./storage/types";
 import { makeZip, type ZipEntry } from "./storage/zip";
 import { RoomList } from "./ui/roomList";
@@ -35,6 +35,7 @@ const unexported = new Set<string>();   // modifiées mais pas encore écrites (
 let loadToken = 0;
 let autosaveTimer: number | undefined;
 let saving: Promise<boolean> = Promise.resolve(true);
+let orderInProgress = false;            // clics de l'outil « ordre » pas encore validés : pas de rechargement
 
 const ORDER_HELP = "Cliquez les places dans l'ordre (un clic dans le vide crée une place). Entrée : terminer · Retour arrière : annuler le dernier clic · Échap : abandonner.";
 const TOOL_HELP: Partial<Record<Tool, string>> = {
@@ -54,10 +55,25 @@ const tools = new Tools(viewer, () => current?.session ?? null, {
     const b = $<HTMLButtonElement>("finish-order");
     b.disabled = count === 0;
     b.textContent = count > 0 ? `Terminer (${count})` : "Terminer";
+    orderInProgress = count > 0;
   },
 });
 $("canvas").dataset.tool = "select";
 const list = new RoomList($("rooms"), $<HTMLSelectElement>("status-filter"), $<HTMLInputElement>("search"), (name) => void openRoom(name));
+
+// ------------------------------------------------------------------------------------------------ adresse (URL)
+// La salle ouverte est dans l'adresse (?room=<salle>) : un rechargement ou un lien partagé rouvre la même salle.
+
+function roomFromUrl(): string | null {
+  return new URLSearchParams(location.search).get("room");
+}
+
+function setUrlRoom(name: string): void {
+  const url = new URL(location.href);
+  if (url.searchParams.get("room") === name) return;
+  url.searchParams.set("room", name);
+  history.replaceState(history.state, "", url);
+}
 
 // ---------------------------------------------------------------------------------------------- messages / panneau
 
@@ -250,6 +266,7 @@ async function openRoom(name: string): Promise<void> {
   viewer.setContent(await createImageBitmap(bitmap), room);
   $("canvas").setAttribute("aria-label", `Plan de la salle ${name}, ${room.points.length} places`);
   list.select(name);
+  setUrlRoom(name);
   const s = summaries.find((r) => r.name === name);
   if (s?.error) setMessage(`room.json invalide pour « ${name} » : ${s.error}`, true);
   renderPanel();
@@ -266,8 +283,10 @@ async function load(project_: Project): Promise<void> {
   list.setRooms(summaries);
   renderPanel();
   setMessage(summaries.length === 0 ? "Aucune image .jpg/.png/.webp trouvée (attendu : images/<salle>.jpg)." : "");
-  const first = summaries[0];
+  const wanted = roomFromUrl();
+  const first = summaries.find((s) => s.name === wanted) ?? summaries[0];
   if (first) await openRoom(first.name);
+  if (wanted && first?.name !== wanted) setMessage(`Salle « ${wanted} » introuvable dans le dossier.`, true);
 }
 
 async function loadFiles(files: FileList | null): Promise<void> {
@@ -363,7 +382,24 @@ window.addEventListener("beforeunload", (e) => {
 
 // Lancée par start.sh, la page est servie par le serveur local, qui donne accès à data/ sans fenêtre de choix de dossier
 // (lecture et enregistrement directs). Autrement (serveur de développement, fichier statique) : boutons « Ouvrir ».
+/** Fichiers modifiés sur le disque : enregistre la salle en cours puis recharge (la salle est rouverte grâce à l'URL). */
+async function reloadAfterExternalChange(): Promise<boolean> {
+  if (orderInProgress) return false; // on attend que la saisie de l'ordre soit terminée
+  window.clearTimeout(autosaveTimer);
+  await save();
+  if (hasUnsaved()) {
+    setMessage("Des fichiers ont changé sur le disque, mais la salle en cours n'a pas pu être enregistrée : rechargement suspendu.", true);
+    return false;
+  }
+  location.reload();
+  return true;
+}
+
 if (document.querySelector('meta[name="room-seat-mapper-server"]'))
   void openServerProject()
-    .then((p) => (p ? load(p) : undefined))
+    .then(async (p) => {
+      if (!p) return;
+      await load(p);
+      watchServerChanges(reloadAfterExternalChange);
+    })
     .catch((e) => setMessage((e as Error).message, true));

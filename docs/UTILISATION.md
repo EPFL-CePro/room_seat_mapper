@@ -26,7 +26,13 @@ Un projet est un dossier :
 
 **Avec `./start.sh` (cas normal) :** rien à faire. L'application charge directement le dossier `data/` et enregistre dedans
 automatiquement (1,5 s après la dernière modification, au changement de salle et avec Ctrl+S), avec n'importe quel navigateur.
+La page se **recharge toute seule** quand des fichiers de `data/images/` ou `data/rooms/` changent en dehors de
+l'application (plan ajouté, détection relancée…) ou quand l'application est reconstruite ; la salle en cours est
+enregistrée avant. Les enregistrements de l'application elle-même ne déclenchent pas de rechargement.
 Les boutons ci-dessous ne servent que pour ouvrir un autre dossier, ou si la page est ouverte autrement (`npm run dev`).
+
+La salle ouverte figure dans l'adresse (`?room=<salle>`) : un rechargement la rouvre, et un lien comme
+`http://127.0.0.1:8765/?room=AAC_014` ouvre directement cette salle.
 
 | Bouton | Navigateur | Effet |
 |---|---|---|
