@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "id": "ME_B3_31",
+  "image": {
+    "file": "ME_B3_31.webp",
+    "width": 2147,
+    "height": 2325
+  },
+  "status": "done",
+  "note": "",
+  "seatModel": {
+    "kind": "table",
+    "stride": 1
+  },
+  "points": [
+    {
+      "id": "p5",
+      "x": 1441.4973070017954,
+      "y": 1102.5,
+      "label": 1,
+      "source": "manual"
+    },
+    {
+      "id": "p6",
+      "x": 1228.9973070017954,
+      "y": 1102.5,
+      "label": 2,
+      "source": "manual"
+    },
+    {
+      "id": "p7",
+      "x": 1016.4973070017954,
+      "y": 1102.5,
+      "label": 3,
+      "source": "manual"
+    },
+    {
+      "id": "p8",
+      "x": 804.4973070017954,
+      "y": 1102.5,
+      "label": 4,
+      "source": "manual"
+    },
+    {
+      "id": "p9",
+      "x": 591.9973070017954,
+      "y": 1102.5,
+      "label": 5,
+      "source": "manual"
+    },
+    {
+      "id": "p10",
+      "x": 379.4973070017954,
+      "y": 1102.5,
+      "label": 6,
+      "source": "manual"
+    },
+    {
+      "id": "p17",
+      "x": 1441.4973070017954,
+      "y": 1421,
+      "label": 7,
+      "source": "manual"
+    },
+    {
+      "id": "p18",
+      "x": 1228.9973070017954,
+      "y": 1421,
+      "label": 8,
+      "source": "manual"
+    },
+    {
+      "id": "p19",
+      "x": 1016.4973070017954,
+      "y": 1421,
+      "label": 9,
+      "source": "manual"
+    },
+    {
+      "id": "p20",
+      "x": 804.4973070017954,
+      "y": 1421,
+      "label": 10,
+      "source": "manual"
+    },
+    {
+      "id": "p21",
+      "x": 591.9973070017954,
+      "y": 1421,
+      "label": 11,
+      "source": "manual"
+    },
+    {
+      "id": "p22",
+      "x": 379.4973070017954,
+      "y": 1421,
+      "label": 12,
+      "source": "manual"
+    },
+    {
+      "id": "p29",
+      "x": 1441.4973070017954,
+      "y": 1739.5,
+      "label": 13,
+      "source": "manual"
+    },
+    {
+      "id": "p30",
+      "x": 1228.9973070017954,
+      "y": 1739.5,
+      "label": 14,
+      "source": "manual"
+    },
+    {
+      "id": "p31",
+      "x": 1016.4973070017954,
+      "y": 1739.5,
+      "label": 15,
+      "source": "manual"
+    },
+    {
+      "id": "p32",
+      "x": 804.4973070017954,
+      "y": 1739.5,
+      "label": 16,
+      "source": "manual"
+    },
+    {
+      "id": "p33",
+      "x": 591.9973070017954,
+      "y": 1739.5,
+      "label": 17,
+      "source": "manual"
+    },
+    {
+      "id": "p34",
+      "x": 379.4973070017954,
+      "y": 1739.5,
+      "label": 18,
+      "source": "manual"
+    },
+    {
+      "id": "p41",
+      "x": 1441.4973070017954,
+      "y": 2058,
+      "label": 19,
+      "source": "manual"
+    },
+    {
+      "id": "p42",
+      "x": 1228.9973070017954,
+      "y": 2058,
+      "label": 20,
+      "source": "manual"
+    },
+    {
+      "id": "p43",
+      "x": 1016.4973070017954,
+      "y": 2058,
+      "label": 21,
+      "source": "manual"
+    },
+    {
+      "id": "p44",
+      "x": 804.4973070017954,
+      "y": 2058,
+      "label": 22,
+      "source": "manual"
+    },
+    {
+      "id": "p45",
+      "x": 591.9973070017954,
+      "y": 2058,
+      "label": 23,
+      "source": "manual"
+    },
+    {
+      "id": "p46",
+      "x": 379.4973070017954,
+      "y": 2058,
+      "label": 24,
+      "source": "manual"
+    }
+  ],
+  "numbering": {
+    "mode": "snake",
+    "start": "top",
+    "axis": "rows",
+    "direction": "asc",
+    "rows": "straight",
+    "center": null
+  },
+  "zones": [],
+  "detection": {
+    "tool": "pdf2room",
+    "model": {
+      "long": 172,
+      "short": 83
+    },
+    "teacherDesk": {
+      "x": 976.5,
+      "y": 575
+    },
+    "options": {
+      "seats": "symbols",
+      "everyOtherRow": false
+    }
+  },
+  "updatedAt": "2026-12-17T14:48:22.989Z"
+}

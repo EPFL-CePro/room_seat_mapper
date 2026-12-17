@@ -1,0 +1,284 @@
+{
+  "version": 1,
+  "id": "GC_B3_31",
+  "image": {
+    "file": "GC_B3_31.jpg",
+    "width": 729,
+    "height": 808
+  },
+  "status": "done",
+  "note": "",
+  "seatModel": {
+    "kind": "table",
+    "stride": 1
+  },
+  "points": [
+    {
+      "id": "p1",
+      "x": 215,
+      "y": 399,
+      "label": 1,
+      "source": "auto"
+    },
+    {
+      "id": "p2",
+      "x": 215,
+      "y": 448,
+      "label": 2,
+      "source": "auto"
+    },
+    {
+      "id": "p3",
+      "x": 215,
+      "y": 493,
+      "label": 3,
+      "source": "auto"
+    },
+    {
+      "id": "p4",
+      "x": 215,
+      "y": 541,
+      "label": 4,
+      "source": "auto"
+    },
+    {
+      "id": "p5",
+      "x": 215,
+      "y": 590,
+      "label": 5,
+      "source": "auto"
+    },
+    {
+      "id": "p6",
+      "x": 271,
+      "y": 590,
+      "label": 6,
+      "source": "auto"
+    },
+    {
+      "id": "p7",
+      "x": 271,
+      "y": 541,
+      "label": 7,
+      "source": "auto"
+    },
+    {
+      "id": "p8",
+      "x": 271,
+      "y": 493,
+      "label": 8,
+      "source": "auto"
+    },
+    {
+      "id": "p9",
+      "x": 271,
+      "y": 448,
+      "label": 9,
+      "source": "auto"
+    },
+    {
+      "id": "p10",
+      "x": 271,
+      "y": 399,
+      "label": 10,
+      "source": "auto"
+    },
+    {
+      "id": "p11",
+      "x": 327,
+      "y": 399,
+      "label": 11,
+      "source": "auto"
+    },
+    {
+      "id": "p12",
+      "x": 327,
+      "y": 448,
+      "label": 12,
+      "source": "auto"
+    },
+    {
+      "id": "p13",
+      "x": 327,
+      "y": 493,
+      "label": 13,
+      "source": "auto"
+    },
+    {
+      "id": "p14",
+      "x": 327,
+      "y": 541,
+      "label": 14,
+      "source": "auto"
+    },
+    {
+      "id": "p15",
+      "x": 327,
+      "y": 590,
+      "label": 15,
+      "source": "auto"
+    },
+    {
+      "id": "p16",
+      "x": 383,
+      "y": 590,
+      "label": 16,
+      "source": "auto"
+    },
+    {
+      "id": "p17",
+      "x": 383,
+      "y": 541,
+      "label": 17,
+      "source": "auto"
+    },
+    {
+      "id": "p18",
+      "x": 383,
+      "y": 493,
+      "label": 18,
+      "source": "auto"
+    },
+    {
+      "id": "p19",
+      "x": 383,
+      "y": 448,
+      "label": 19,
+      "source": "auto"
+    },
+    {
+      "id": "p20",
+      "x": 383,
+      "y": 399,
+      "label": 20,
+      "source": "auto"
+    },
+    {
+      "id": "p21",
+      "x": 439,
+      "y": 399,
+      "label": 21,
+      "source": "auto"
+    },
+    {
+      "id": "p22",
+      "x": 439,
+      "y": 448,
+      "label": 22,
+      "source": "auto"
+    },
+    {
+      "id": "p23",
+      "x": 439,
+      "y": 493,
+      "label": 23,
+      "source": "auto"
+    },
+    {
+      "id": "p24",
+      "x": 439,
+      "y": 541,
+      "label": 24,
+      "source": "auto"
+    },
+    {
+      "id": "p25",
+      "x": 439,
+      "y": 590,
+      "label": 25,
+      "source": "auto"
+    },
+    {
+      "id": "p26",
+      "x": 490,
+      "y": 590,
+      "label": 26,
+      "source": "auto"
+    },
+    {
+      "id": "p27",
+      "x": 490,
+      "y": 541,
+      "label": 27,
+      "source": "auto"
+    },
+    {
+      "id": "p28",
+      "x": 490,
+      "y": 493,
+      "label": 28,
+      "source": "auto"
+    },
+    {
+      "id": "p29",
+      "x": 490,
+      "y": 448,
+      "label": 29,
+      "source": "auto"
+    },
+    {
+      "id": "p30",
+      "x": 490,
+      "y": 399,
+      "label": 30,
+      "source": "auto"
+    },
+    {
+      "id": "p31",
+      "x": 546,
+      "y": 399,
+      "label": 31,
+      "source": "auto"
+    },
+    {
+      "id": "p32",
+      "x": 546,
+      "y": 448,
+      "label": 32,
+      "source": "auto"
+    },
+    {
+      "id": "p33",
+      "x": 546,
+      "y": 493,
+      "label": 33,
+      "source": "auto"
+    },
+    {
+      "id": "p34",
+      "x": 546,
+      "y": 541,
+      "label": 34,
+      "source": "auto"
+    },
+    {
+      "id": "p35",
+      "x": 546,
+      "y": 590,
+      "label": 35,
+      "source": "auto"
+    }
+  ],
+  "numbering": {
+    "mode": "snake",
+    "start": "left",
+    "axis": "columns",
+    "direction": "asc",
+    "rows": "straight",
+    "center": null
+  },
+  "zones": [],
+  "detection": {
+    "tool": "room_coords",
+    "model": {
+      "long": 48,
+      "short": 24
+    },
+    "teacherDesk": {
+      "x": 193.5,
+      "y": 436.5
+    },
+    "options": {}
+  },
+  "updatedAt": "2026-12-16T12:51:31.626Z"
+}

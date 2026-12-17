@@ -1,0 +1,251 @@
+{
+  "version": 1,
+  "id": "AAC_108",
+  "image": {
+    "file": "AAC_108.jpg",
+    "width": 2196,
+    "height": 2337
+  },
+  "status": "done",
+  "note": "",
+  "seatModel": {
+    "kind": "table",
+    "stride": 1
+  },
+  "points": [
+    {
+      "id": "p1",
+      "x": 1432.5,
+      "y": 873.0789686586436,
+      "label": 1,
+      "source": "manual"
+    },
+    {
+      "id": "p2",
+      "x": 1432.5,
+      "y": 1012.0789686586435,
+      "label": 2,
+      "source": "manual"
+    },
+    {
+      "id": "p3",
+      "x": 1432.5,
+      "y": 1159.0789686586436,
+      "label": 3,
+      "source": "manual"
+    },
+    {
+      "id": "p4",
+      "x": 1432.5,
+      "y": 1293.5789686586436,
+      "label": 4,
+      "source": "manual"
+    },
+    {
+      "id": "p5",
+      "x": 1432.5,
+      "y": 1427.0789686586436,
+      "label": 5,
+      "source": "manual"
+    },
+    {
+      "id": "p6",
+      "x": 1264,
+      "y": 1427.0789686586436,
+      "label": 6,
+      "source": "manual"
+    },
+    {
+      "id": "p7",
+      "x": 1264,
+      "y": 1293.5789686586436,
+      "label": 7,
+      "source": "manual"
+    },
+    {
+      "id": "p8",
+      "x": 1264,
+      "y": 1159.0789686586436,
+      "label": 8,
+      "source": "manual"
+    },
+    {
+      "id": "p9",
+      "x": 1264,
+      "y": 1012.0789686586435,
+      "label": 9,
+      "source": "manual"
+    },
+    {
+      "id": "p10",
+      "x": 1264,
+      "y": 873.0789686586436,
+      "label": 10,
+      "source": "manual"
+    },
+    {
+      "id": "p11",
+      "x": 1104.5,
+      "y": 873.0789686586436,
+      "label": 11,
+      "source": "manual"
+    },
+    {
+      "id": "p12",
+      "x": 1104.5,
+      "y": 1012.0789686586435,
+      "label": 12,
+      "source": "manual"
+    },
+    {
+      "id": "p13",
+      "x": 1104.5,
+      "y": 1159.0789686586436,
+      "label": 13,
+      "source": "manual"
+    },
+    {
+      "id": "p14",
+      "x": 1104.5,
+      "y": 1293.5789686586436,
+      "label": 14,
+      "source": "manual"
+    },
+    {
+      "id": "p15",
+      "x": 1104.5,
+      "y": 1427.0789686586436,
+      "label": 15,
+      "source": "manual"
+    },
+    {
+      "id": "p16",
+      "x": 931,
+      "y": 1427.0789686586436,
+      "label": 16,
+      "source": "manual"
+    },
+    {
+      "id": "p17",
+      "x": 931,
+      "y": 1293.5789686586436,
+      "label": 17,
+      "source": "manual"
+    },
+    {
+      "id": "p18",
+      "x": 931,
+      "y": 1159.0789686586436,
+      "label": 18,
+      "source": "manual"
+    },
+    {
+      "id": "p19",
+      "x": 931,
+      "y": 1012.0789686586435,
+      "label": 19,
+      "source": "manual"
+    },
+    {
+      "id": "p20",
+      "x": 931,
+      "y": 873.0789686586436,
+      "label": 20,
+      "source": "manual"
+    },
+    {
+      "id": "p21",
+      "x": 766,
+      "y": 873.0789686586436,
+      "label": 21,
+      "source": "manual"
+    },
+    {
+      "id": "p22",
+      "x": 766,
+      "y": 1012.0789686586435,
+      "label": 22,
+      "source": "manual"
+    },
+    {
+      "id": "p23",
+      "x": 766,
+      "y": 1159.0789686586436,
+      "label": 23,
+      "source": "manual"
+    },
+    {
+      "id": "p24",
+      "x": 766,
+      "y": 1293.5789686586436,
+      "label": 24,
+      "source": "manual"
+    },
+    {
+      "id": "p25",
+      "x": 766,
+      "y": 1427.0789686586436,
+      "label": 25,
+      "source": "manual"
+    },
+    {
+      "id": "p26",
+      "x": 605.5,
+      "y": 1427.0789686586436,
+      "label": 26,
+      "source": "manual"
+    },
+    {
+      "id": "p27",
+      "x": 605.5,
+      "y": 1293.5789686586436,
+      "label": 27,
+      "source": "manual"
+    },
+    {
+      "id": "p28",
+      "x": 605.5,
+      "y": 1159.0789686586436,
+      "label": 28,
+      "source": "manual"
+    },
+    {
+      "id": "p29",
+      "x": 605.5,
+      "y": 1012.0789686586435,
+      "label": 29,
+      "source": "manual"
+    },
+    {
+      "id": "p30",
+      "x": 605.5,
+      "y": 873.0789686586436,
+      "label": 30,
+      "source": "manual"
+    }
+  ],
+  "numbering": {
+    "mode": "snake",
+    "start": "right",
+    "axis": "columns",
+    "direction": "asc",
+    "rows": "straight",
+    "center": null
+  },
+  "zones": [],
+  "detection": {
+    "tool": "room_coords",
+    "model": {
+      "long": 136,
+      "short": 64
+    },
+    "teacherDesk": {
+      "x": 1503.5,
+      "y": 1126.5
+    },
+    "options": {
+      "split": "x"
+    }
+  },
+  "updatedAt": "2026-12-16T11:10:50.745Z"
+}

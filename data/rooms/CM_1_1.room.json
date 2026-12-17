@@ -1,0 +1,371 @@
+{
+  "version": 1,
+  "id": "CM_1_1",
+  "image": {
+    "file": "CM_1_1.webp",
+    "width": 2148,
+    "height": 2360
+  },
+  "status": "done",
+  "note": "",
+  "seatModel": {
+    "kind": "table",
+    "stride": 1
+  },
+  "points": [
+    {
+      "id": "p1",
+      "x": 680.5,
+      "y": 901.5,
+      "label": 1,
+      "source": "auto"
+    },
+    {
+      "id": "p2",
+      "x": 874,
+      "y": 901.5,
+      "label": 2,
+      "source": "auto"
+    },
+    {
+      "id": "p3",
+      "x": 1067.5,
+      "y": 901.5,
+      "label": 3,
+      "source": "auto"
+    },
+    {
+      "id": "p4",
+      "x": 1260,
+      "y": 901.5,
+      "label": 4,
+      "source": "auto"
+    },
+    {
+      "id": "p5",
+      "x": 1454,
+      "y": 901.5,
+      "label": 5,
+      "source": "auto"
+    },
+    {
+      "id": "p6",
+      "x": 1650.2714932126698,
+      "y": 878.8552036199095,
+      "label": 6,
+      "source": "manual"
+    },
+    {
+      "id": "p12",
+      "x": 679,
+      "y": 1098.5,
+      "label": 7,
+      "source": "auto"
+    },
+    {
+      "id": "p13",
+      "x": 875,
+      "y": 1098.5,
+      "label": 8,
+      "source": "auto"
+    },
+    {
+      "id": "p14",
+      "x": 1066.5,
+      "y": 1098.5,
+      "label": 9,
+      "source": "auto"
+    },
+    {
+      "id": "p15",
+      "x": 1258.5,
+      "y": 1098.5,
+      "label": 10,
+      "source": "auto"
+    },
+    {
+      "id": "p16",
+      "x": 1454,
+      "y": 1098.5,
+      "label": 11,
+      "source": "auto"
+    },
+    {
+      "id": "p17",
+      "x": 1646,
+      "y": 1098.5,
+      "label": 12,
+      "source": "auto"
+    },
+    {
+      "id": "p25",
+      "x": 491.5,
+      "y": 1281.5,
+      "label": 13,
+      "source": "auto"
+    },
+    {
+      "id": "p26",
+      "x": 679,
+      "y": 1281.5,
+      "label": 14,
+      "source": "auto"
+    },
+    {
+      "id": "p27",
+      "x": 875,
+      "y": 1281.5,
+      "label": 15,
+      "source": "auto"
+    },
+    {
+      "id": "p28",
+      "x": 1066.5,
+      "y": 1281.5,
+      "label": 16,
+      "source": "auto"
+    },
+    {
+      "id": "p29",
+      "x": 1258.5,
+      "y": 1281.5,
+      "label": 17,
+      "source": "auto"
+    },
+    {
+      "id": "p30",
+      "x": 1454,
+      "y": 1281.5,
+      "label": 18,
+      "source": "auto"
+    },
+    {
+      "id": "p31",
+      "x": 1646,
+      "y": 1281.5,
+      "label": 19,
+      "source": "auto"
+    },
+    {
+      "id": "p39",
+      "x": 491.5,
+      "y": 1466,
+      "label": 20,
+      "source": "auto"
+    },
+    {
+      "id": "p40",
+      "x": 679,
+      "y": 1466,
+      "label": 21,
+      "source": "auto"
+    },
+    {
+      "id": "p41",
+      "x": 875,
+      "y": 1466,
+      "label": 22,
+      "source": "auto"
+    },
+    {
+      "id": "p42",
+      "x": 1066.5,
+      "y": 1466,
+      "label": 23,
+      "source": "auto"
+    },
+    {
+      "id": "p43",
+      "x": 1258.5,
+      "y": 1466,
+      "label": 24,
+      "source": "auto"
+    },
+    {
+      "id": "p44",
+      "x": 1454,
+      "y": 1466,
+      "label": 25,
+      "source": "auto"
+    },
+    {
+      "id": "p45",
+      "x": 1646,
+      "y": 1466,
+      "label": 26,
+      "source": "auto"
+    },
+    {
+      "id": "p53",
+      "x": 491.5,
+      "y": 1647.5,
+      "label": 27,
+      "source": "auto"
+    },
+    {
+      "id": "p54",
+      "x": 679,
+      "y": 1647.5,
+      "label": 28,
+      "source": "auto"
+    },
+    {
+      "id": "p55",
+      "x": 875,
+      "y": 1647.5,
+      "label": 29,
+      "source": "auto"
+    },
+    {
+      "id": "p56",
+      "x": 1066.5,
+      "y": 1647.5,
+      "label": 30,
+      "source": "auto"
+    },
+    {
+      "id": "p57",
+      "x": 1258.5,
+      "y": 1647.5,
+      "label": 31,
+      "source": "auto"
+    },
+    {
+      "id": "p58",
+      "x": 1454,
+      "y": 1647.5,
+      "label": 32,
+      "source": "auto"
+    },
+    {
+      "id": "p59",
+      "x": 1646,
+      "y": 1647.5,
+      "label": 33,
+      "source": "auto"
+    },
+    {
+      "id": "p67",
+      "x": 491.5,
+      "y": 1829.5,
+      "label": 34,
+      "source": "auto"
+    },
+    {
+      "id": "p68",
+      "x": 679,
+      "y": 1829.5,
+      "label": 35,
+      "source": "auto"
+    },
+    {
+      "id": "p69",
+      "x": 875,
+      "y": 1829.5,
+      "label": 36,
+      "source": "auto"
+    },
+    {
+      "id": "p70",
+      "x": 1066.5,
+      "y": 1829.5,
+      "label": 37,
+      "source": "auto"
+    },
+    {
+      "id": "p71",
+      "x": 1258.5,
+      "y": 1829.5,
+      "label": 38,
+      "source": "auto"
+    },
+    {
+      "id": "p72",
+      "x": 1454,
+      "y": 1829.5,
+      "label": 39,
+      "source": "auto"
+    },
+    {
+      "id": "p73",
+      "x": 1646,
+      "y": 1829.5,
+      "label": 40,
+      "source": "auto"
+    },
+    {
+      "id": "p81",
+      "x": 491.5,
+      "y": 2011,
+      "label": 41,
+      "source": "auto"
+    },
+    {
+      "id": "p82",
+      "x": 679,
+      "y": 2011,
+      "label": 42,
+      "source": "auto"
+    },
+    {
+      "id": "p83",
+      "x": 875,
+      "y": 2011,
+      "label": 43,
+      "source": "auto"
+    },
+    {
+      "id": "p84",
+      "x": 1066.5,
+      "y": 2011,
+      "label": 44,
+      "source": "auto"
+    },
+    {
+      "id": "p85",
+      "x": 1258.5,
+      "y": 2011,
+      "label": 45,
+      "source": "auto"
+    },
+    {
+      "id": "p86",
+      "x": 1454,
+      "y": 2011,
+      "label": 46,
+      "source": "auto"
+    },
+    {
+      "id": "p87",
+      "x": 1646,
+      "y": 2011,
+      "label": 47,
+      "source": "auto"
+    }
+  ],
+  "numbering": {
+    "mode": "snake",
+    "start": "top",
+    "axis": "rows",
+    "direction": "asc",
+    "rows": "straight",
+    "center": null
+  },
+  "zones": [],
+  "detection": {
+    "tool": "pdf2room",
+    "model": {
+      "long": 125,
+      "short": 38
+    },
+    "teacherDesk": {
+      "x": 875,
+      "y": 759.5
+    },
+    "options": {
+      "seats": "desks",
+      "everyOtherRow": false
+    }
+  },
+  "updatedAt": "2026-12-17T16:02:52.603Z"
+}
