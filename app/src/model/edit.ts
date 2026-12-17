@@ -40,6 +40,77 @@ export function addPoint(room: Room, x: number, y: number): { room: Room; id: st
   return { room: afterPointEdit({ ...room, points: [...room.points, p] }), id };
 }
 
+/**
+ * Insère des places manuelles numérotées `after + 1`, `after + 2`… (0 = en tête) ; les places de numéro > `after`
+ * sont décalées d'autant. Les positions sont clampées dans l'image.
+ */
+export function insertPoints(room: Room, positions: readonly XY[], after: number): { room: Room; ids: string[] } {
+  if (positions.length === 0) return { room, ids: [] };
+  const n = positions.length;
+  const first = Number(nextPointId(room).slice(1));
+  const ids = positions.map((_, i) => `p${first + i}`);
+  const added: RoomPoint[] = positions.map(([x, y], i) => ({
+    id: ids[i]!,
+    x: clamp(x, 0, room.image.width),
+    y: clamp(y, 0, room.image.height),
+    label: after + 1 + i,
+    source: "manual",
+  }));
+  const shifted = room.points.map((p) => (p.label > after ? { ...p, label: p.label + n } : p));
+  return { room: afterPointEdit({ ...room, points: compact([...shifted, ...added]) }), ids };
+}
+
+/**
+ * Trou de la numérotation où tombe (x, y) : le numéro `k` des places consécutives k et k+1 entre lesquelles le point
+ * s'intercale le mieux, si le détour par le point est faible (≤ `maxDetour` × leur distance) ; sinon null.
+ */
+export function gapAt(room: Room, x: number, y: number, maxDetour = 0.25): number | null {
+  const byLabel = [...room.points].sort((a, b) => a.label - b.label);
+  let best: { k: number; score: number } | null = null;
+  for (let i = 0; i + 1 < byLabel.length; i++) {
+    const a = byLabel[i]!;
+    const b = byLabel[i + 1]!;
+    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    if (d === 0) continue;
+    const score = (Math.hypot(x - a.x, y - a.y) + Math.hypot(b.x - x, b.y - y) - d) / d;
+    if (score <= maxDetour && (!best || score < best.score)) best = { k: a.label, score };
+  }
+  return best?.k ?? null;
+}
+
+/** Écart habituel entre deux places voisines (médiane des distances au plus proche voisin). */
+export function typicalSpacing(room: Room): number | null {
+  const pts = room.points;
+  if (pts.length < 2) return null;
+  const nn = pts.map((p) => {
+    let best = Infinity;
+    for (const q of pts) if (q !== p) best = Math.min(best, Math.hypot(p.x - q.x, p.y - q.y));
+    return best;
+  });
+  nn.sort((a, b) => a - b);
+  const m = nn[Math.floor(nn.length / 2)]!;
+  return m > 0 ? m : null;
+}
+
+/**
+ * Comble l'espace entre deux places : autant de places que l'écart habituel le permet (au moins une), régulièrement
+ * espacées sur le segment, numérotées juste après la plus petite des deux.
+ */
+export function fillBetween(room: Room, idA: string, idB: string): { room: Room; ids: string[] } {
+  const a = room.points.find((p) => p.id === idA);
+  const b = room.points.find((p) => p.id === idB);
+  if (!a || !b || a === b) throw new Error("sélectionnez deux places différentes");
+  const [lo, hi] = a.label < b.label ? [a, b] : [b, a];
+  const d = Math.hypot(hi.x - lo.x, hi.y - lo.y);
+  const spacing = typicalSpacing(room);
+  const n = spacing ? Math.max(1, Math.round(d / spacing) - 1) : 1;
+  const positions: XY[] = Array.from({ length: n }, (_, i) => {
+    const t = (i + 1) / (n + 1);
+    return [lo.x + (hi.x - lo.x) * t, lo.y + (hi.y - lo.y) * t];
+  });
+  return insertPoints(room, positions, lo.label);
+}
+
 /** Place chaque point listé à une position donnée (clampée) ; les déplacés deviennent « manual ». */
 export function setPositions(room: Room, positions: ReadonlyMap<string, readonly [number, number]>): Room {
   if (positions.size === 0) return room;
@@ -80,15 +151,8 @@ export function rowTolerance(room: Room): number {
   const det = room.detection as { model?: { short?: number } | null } | undefined;
   const short = det?.model?.short;
   if (typeof short === "number" && short > 0) return 0.35 * short;
-  const pts = room.points;
-  if (pts.length < 2) return 1;
-  const nn = pts.map((p) => {
-    let best = Infinity;
-    for (const q of pts) if (q !== p) best = Math.min(best, Math.hypot(p.x - q.x, p.y - q.y));
-    return best;
-  });
-  nn.sort((a, b) => a - b);
-  return Math.max(1, 0.35 * nn[Math.floor(nn.length / 2)]!);
+  const spacing = typicalSpacing(room);
+  return spacing === null ? 1 : Math.max(1, 0.35 * spacing);
 }
 
 /** Renumérote toutes les places selon la règle de la salle (serpentin). Lève une erreur si la règle est incomplète. */

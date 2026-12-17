@@ -94,6 +94,7 @@ function renderPanel(): void {
   const btn = (id: string) => $<HTMLButtonElement>(id);
   btn("validate").disabled = !has || room?.status === "done";
   btn("to-review").disabled = !has || room?.status === "todo";
+  btn("fill-between").disabled = c?.session.selection.size !== 2;
   btn("undo").disabled = !c?.session.canUndo;
   btn("redo").disabled = !c?.session.canRedo;
 
@@ -355,6 +356,7 @@ $<HTMLInputElement>("show-labels").addEventListener("change", (e) => {
 $("validate").addEventListener("click", () => apply((r) => setStatus(r, "done")));
 $("to-review").addEventListener("click", () => apply((r) => setStatus(r, "todo")));
 $("finish-order").addEventListener("click", () => tools.commitOrder());
+$("fill-between").addEventListener("click", () => tools.fillSelection());
 $("save").addEventListener("click", () => void save());
 $("export-zip").addEventListener("click", () => void exportZip());
 
@@ -376,6 +378,7 @@ document.addEventListener("keydown", (e) => {
   else if (k === "l") tools.setTool("line");
   else if (k === "o") tools.setTool("order");
   else if (k === "h") tools.setTool("pan");
+  else if (k === "i") tools.fillSelection();
   else if (k === "pageup") void gotoNeighbor(-1);
   else if (k === "pagedown") void gotoNeighbor(1);
   else return;

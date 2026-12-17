@@ -3,7 +3,8 @@
 import { EditorSession } from "../editor/session";
 import { nearestPoint, normRect, pointsInRect } from "../geometry/hit";
 import {
-  addPoint, applyClickOrder, deletePoints, movePoints, renumber, setNumbering, startFromLine, type OrderStep,
+  addPoint, applyClickOrder, deletePoints, fillBetween, gapAt, insertPoints, movePoints, renumber, setNumbering,
+  startFromLine, type OrderStep,
 } from "../model/edit";
 import type { Room } from "../model/room";
 import { Viewer, type Interceptor, type PointerInfo } from "./viewer";
@@ -64,9 +65,18 @@ export class Tools implements Interceptor {
       if (hit) {
         s.setSelection([hit.id]);
       } else {
-        const r = addPoint(room, p.x, p.y);
-        s.apply(() => r.room);
-        s.setSelection([r.id]);
+        // un clic entre deux places consécutives (k, k+1) insère la place à son rang ; ailleurs : numéro suivant
+        const k = gapAt(room, p.x, p.y);
+        if (k !== null) {
+          const r = insertPoints(room, [[p.x, p.y]], k);
+          s.apply(() => r.room);
+          s.setSelection(r.ids);
+          this.hooks.onMessage(`Place n° ${k + 1} insérée entre ${k} et ${k + 1} ; les suivantes sont renumérotées.`);
+        } else {
+          const r = addPoint(room, p.x, p.y);
+          s.apply(() => r.room);
+          s.setSelection([r.id]);
+        }
       }
       return true;
     }
@@ -216,6 +226,26 @@ export class Tools implements Interceptor {
     else if (e.key === "Backspace" || e.key === "Delete") this.undoOrderStep();
     else return false;
     return true;
+  }
+
+  /** Comble l'espace entre les deux places sélectionnées (places régulièrement espacées, numérotées entre elles). */
+  fillSelection(): void {
+    const s = this.getSession();
+    if (!s) return;
+    if (s.selection.size !== 2) {
+      this.hooks.onMessage("Sélectionnez exactement deux places (Maj+clic) pour ajouter les places manquantes entre elles.", true);
+      return;
+    }
+    const [a, b] = [...s.selection] as [string, string];
+    try {
+      const r = fillBetween(s.room, a, b);
+      s.apply(() => r.room);
+      s.setSelection(r.ids);
+      const labels = r.ids.map((id) => s.room.points.find((p) => p.id === id)!.label);
+      this.hooks.onMessage(`${r.ids.length} place(s) ajoutée(s) : n° ${labels.length > 1 ? `${labels[0]} à ${labels[labels.length - 1]}` : labels[0]} ; les suivantes sont renumérotées. Annuler : Ctrl+Z.`);
+    } catch (e) {
+      this.hooks.onMessage((e as Error).message, true);
+    }
   }
 
   /** Supprime la sélection (points). */

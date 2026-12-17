@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { EditorSession } from "../editor/session";
 import {
-  addPoint, applyClickOrder, deletePoints, movePoints, nextPointId, renumber, rescaleRoom, rowTolerance, sameAspect,
+  addPoint, applyClickOrder, deletePoints, fillBetween, gapAt, insertPoints, movePoints, nextPointId, renumber,
+  rescaleRoom, rowTolerance, sameAspect, typicalSpacing,
   setNumbering, setPositions, setStatus, startFromLine,
 } from "./edit";
 import { newRoom, validateRoom, type Room } from "./room";
@@ -284,5 +285,75 @@ describe("image redimensionnée", () => {
     expect(s.status).toBe("done");
     expect(validateRoom(s)).toEqual([]);
     expect(r.image.width).toBe(1000); // entrée inchangée
+  });
+});
+
+describe("places manquantes entre deux places", () => {
+  /** Rangée de 6 places espacées de 100 px (x = 100..600, y = 100), numérotées 1..6 ; la 4 (x=400) manque. */
+  const row = (): Room => {
+    let r = newRoom("T", "T.jpg", 1000, 1000);
+    for (const x of [100, 200, 300, 500, 600]) r = addPoint(r, x, 100).room;
+    return { ...r, points: r.points.map((p) => ({ ...p, source: "auto" as const })) };
+  };
+  const labelsByX = (r: Room) => [...r.points].sort((a, b) => a.x - b.x).map((p) => p.label);
+
+  it("insertPoints : numéros insérés, suivants décalés, ids neufs", () => {
+    const { room, ids } = insertPoints(row(), [[400, 100]], 3);
+    expect(ids).toEqual(["p6"]);
+    expect(labelsByX(room)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(room.points.find((p) => p.id === "p6")).toMatchObject({ label: 4, source: "manual" });
+    expect(validateRoom(room)).toEqual([]);
+  });
+
+  it("insertPoints en tête (after = 0) et en fin", () => {
+    expect(labelsByX(insertPoints(row(), [[0, 100]], 0).room)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(insertPoints(row(), [[900, 100]], 5).room.points.find((p) => p.x === 900)?.label).toBe(6);
+  });
+
+  it("gapAt : un clic entre 3 et 4 tombe dans ce trou ; loin de tout : null", () => {
+    const r = row();
+    expect(gapAt(r, 400, 100)).toBe(3);   // pile entre 300 (n° 3) et 500 (n° 4)
+    expect(gapAt(r, 410, 115)).toBe(3);   // à peu près
+    expect(gapAt(r, 150, 100)).toBe(1);
+    expect(gapAt(r, 400, 400)).toBeNull(); // hors rangée
+    expect(gapAt(r, 800, 100)).toBeNull(); // au-delà de la dernière
+  });
+
+  it("gapAt : passage d'une rangée à la suivante (serpentin) reconnu", () => {
+    let r = newRoom("T", "T.jpg", 1000, 1000);
+    for (const [x, y] of [[100, 100], [200, 100], [200, 200], [100, 200]] as const) r = addPoint(r, x, y).room;
+    expect(gapAt(r, 200, 150)).toBe(2);
+  });
+
+  it("typicalSpacing : médiane des plus proches voisins", () => {
+    expect(typicalSpacing(row())).toBe(100);
+    expect(typicalSpacing(newRoom("T", "T.jpg", 10, 10))).toBeNull();
+  });
+
+  it("fillBetween : une place manquante au milieu", () => {
+    const r = row();
+    const { room, ids } = fillBetween(r, "p3", "p4"); // n° 3 (x=300) et n° 4 (x=500)
+    expect(ids).toHaveLength(1);
+    expect(room.points.find((p) => p.id === ids[0])).toMatchObject({ x: 400, y: 100, label: 4 });
+    expect(labelsByX(room)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it("fillBetween : plusieurs places manquantes, ordre des ids indifférent", () => {
+    let r = newRoom("T", "T.jpg", 1000, 1000);
+    for (const x of [100, 200, 300, 700, 800]) r = addPoint(r, x, 100).room; // 400, 500, 600 manquent
+    const { room, ids } = fillBetween(r, "p4", "p3");
+    expect(ids).toHaveLength(3);
+    expect(ids.map((id) => room.points.find((p) => p.id === id)!.x)).toEqual([400, 500, 600]);
+    expect(labelsByX(room)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(validateRoom(room)).toEqual([]);
+  });
+
+  it("fillBetween : au moins une place, statut repassé à « à faire », erreurs", () => {
+    const r = { ...row(), status: "done" as const };
+    const { room, ids } = fillBetween(r, "p1", "p2"); // voisines : une place quand même
+    expect(ids).toHaveLength(1);
+    expect(room.status).toBe("todo");
+    expect(() => fillBetween(r, "p1", "p1")).toThrow();
+    expect(() => fillBetween(r, "p1", "nope")).toThrow();
   });
 });

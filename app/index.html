@@ -35,6 +35,9 @@
           <button id="finish-order" type="button" class="ghost" disabled>Terminer</button>
           <button id="tool-pan" type="button" data-tool="pan" aria-pressed="false" aria-label="Main : déplacer la vue" title="Main : déplacer la vue (H, ou Espace + glisser)">✋</button>
         </div>
+        <div class="group" role="group" aria-label="Places">
+          <button id="fill-between" type="button" title="Ajouter les places manquantes entre les 2 places sélectionnées (I)" disabled>Combler entre 2</button>
+        </div>
         <div class="group" role="group" aria-label="Historique">
           <button id="undo" type="button" title="Annuler (Ctrl+Z)" disabled>Annuler</button>
           <button id="redo" type="button" title="Rétablir (Ctrl+Maj+Z)" disabled>Rétablir</button>
@@ -71,7 +74,8 @@
       </section>
       <p class="hint">
         Sélection : clic, Maj+clic, glisser pour encadrer ; Suppr. supprime ; glisser déplace.
-        Ajouter : clic.
+        Ajouter : clic (entre deux places consécutives : numérotée entre elles).
+        2 places sélectionnées + I : ajoute les places manquantes entre elles.
         Molette : zoom ; Espace + glisser : déplacer la vue. <span class="legend-manual">Violet = place saisie à la main.</span>
       </p>
     </aside>

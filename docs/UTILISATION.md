@@ -64,7 +64,8 @@ Changer de salle enregistre d'abord la salle courante.
 | Outil | Touche | Gestes |
 |---|---|---|
 | **Sélection** | V | Clic = sélectionner · Maj+clic = ajouter/retirer · glisser dans le vide = encadrer · glisser une place = la déplacer (avec toute la sélection) · **Suppr.** = supprimer · Échap = tout désélectionner · Ctrl+A = tout sélectionner |
-| **Ajouter** | A | Un clic pose une place avec le numéro suivant. Un clic sur une place existante la sélectionne (pas de doublon). |
+| **Ajouter** | A | Un clic **entre deux places consécutives** (ex. 5 et 6) y insère la place avec le numéro du milieu (6) : les suivantes sont renumérotées. Ailleurs, la place prend le numéro suivant. Un clic sur une place existante la sélectionne (pas de doublon). |
+| **Combler entre 2** | I | Avec **deux places sélectionnées** (Maj+clic) : ajoute les places manquantes entre elles, régulièrement espacées (leur nombre est déduit de l'écart habituel entre places), numérotées à la suite de la plus petite. |
 | **Ligne de départ** | L | Tracer une flèche, voir §5.1 |
 | **Cliquer dans l'ordre** | O | Voir §5.2 |
 | **✋ Main** | H | Déplacer la vue (comme Espace + glisser) |
