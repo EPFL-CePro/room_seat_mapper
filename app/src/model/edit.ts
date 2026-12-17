@@ -174,3 +174,29 @@ export function applyClickOrder(room: Room, steps: readonly OrderStep[]): Room {
   const unchanged = created.length === 0 && points.every((p, i) => p === room.points[i]);
   return unchanged ? room : afterPointEdit({ ...room, points, numbering: { ...room.numbering, mode: "click-order" } });
 }
+
+/** Même plan à une autre résolution : proportions identiques à `tol` près (1 % par défaut). */
+export function sameAspect(w0: number, h0: number, w1: number, h1: number, tol = 0.01): boolean {
+  return Math.abs((w1 / w0) / (h1 / h0) - 1) <= tol;
+}
+
+/**
+ * Adapte la salle à son image redimensionnée (ex. plan réexporté à une autre résolution) : toutes les coordonnées
+ * (places, centre des rangées courbes, zones) sont mises à l'échelle et la taille de l'image est mise à jour.
+ * Numéros, ordre et statut sont conservés : les places restent au même endroit sur le plan.
+ */
+export function rescaleRoom(room: Room, width: number, height: number): Room {
+  const sx = width / room.image.width;
+  const sy = height / room.image.height;
+  const xy = ([x, y]: XY): XY => [clamp(x * sx, 0, width), clamp(y * sy, 0, height)];
+  return {
+    ...room,
+    image: { ...room.image, width, height },
+    points: room.points.map((p) => {
+      const [x, y] = xy([p.x, p.y]);
+      return { ...p, x, y };
+    }),
+    numbering: { ...room.numbering, center: room.numbering.center ? xy(room.numbering.center) : null },
+    ...(room.zones ? { zones: room.zones.map((z) => ({ ...z, polygon: z.polygon.map(xy) })) } : {}),
+  };
+}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EditorSession } from "../editor/session";
 import {
-  addPoint, applyClickOrder, deletePoints, movePoints, nextPointId, renumber, rowTolerance,
+  addPoint, applyClickOrder, deletePoints, movePoints, nextPointId, renumber, rescaleRoom, rowTolerance, sameAspect,
   setNumbering, setPositions, setStatus, startFromLine,
 } from "./edit";
 import { newRoom, validateRoom, type Room } from "./room";
@@ -262,5 +262,27 @@ describe("rangées courbes (fichiers existants)", () => {
     expect(startFromLine(r, [400, 727], [600, 727])).toMatchObject({ rows: "radial", start: "inner", direction: "asc" });
     // flèche sur la rangée extérieure, de droite à gauche
     expect(startFromLine(r, [660, 622], [340, 622])).toMatchObject({ rows: "radial", start: "outer", direction: "desc" });
+  });
+});
+
+describe("image redimensionnée", () => {
+  it("sameAspect : même plan à une autre résolution, pas un autre cadrage", () => {
+    expect(sameAspect(2202, 2373, 1101, 1186)).toBe(true);   // moitié, arrondi
+    expect(sameAspect(2202, 2373, 4404, 4746)).toBe(true);
+    expect(sameAspect(2158, 2298, 3509, 2480)).toBe(false);  // portrait → paysage
+  });
+  it("rescaleRoom : places, centre et zones suivent l'image ; numéros, statut et taille mis à jour", () => {
+    let r = newRoom("T", "T.jpg", 1000, 800);
+    r = addPoint(r, 500, 400).room;
+    r = addPoint(r, 1000, 800).room;
+    r = { ...r, status: "done", numbering: { ...r.numbering, center: [100, 200] }, zones: [{ kind: "exclude", polygon: [[0, 0], [100, 0], [100, 80]] }] };
+    const s = rescaleRoom(r, 500, 400);
+    expect(s.image).toEqual({ file: "T.jpg", width: 500, height: 400 });
+    expect(s.points.map((p) => [p.x, p.y, p.label, p.id])).toEqual([[250, 200, 1, "p1"], [500, 400, 2, "p2"]]);
+    expect(s.numbering.center).toEqual([50, 100]);
+    expect(s.zones?.[0]?.polygon).toEqual([[0, 0], [50, 0], [50, 40]]);
+    expect(s.status).toBe("done");
+    expect(validateRoom(s)).toEqual([]);
+    expect(r.image.width).toBe(1000); // entrée inchangée
   });
 });

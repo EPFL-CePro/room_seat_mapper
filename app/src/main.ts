@@ -1,5 +1,5 @@
 import { EditorSession } from "./editor/session";
-import { setStatus } from "./model/edit";
+import { rescaleRoom, sameAspect, setStatus } from "./model/edit";
 import { checkRoom, newRoom, roomToCsv, type Room } from "./model/room";
 import { renderCheckJpeg } from "./render/check";
 import { fsaSupported, openDirectory, pickProjectDirectory } from "./storage/fsa";
@@ -256,14 +256,23 @@ async function openRoom(name: string): Promise<void> {
   }
   if (token !== loadToken) return void bitmap.close();
   const room = edits.get(name) ?? stored ?? newRoom(name, (blob as File).name || `${name}.jpg`, bitmap.width, bitmap.height);
-  if (room.image.width !== bitmap.width || room.image.height !== bitmap.height)
-    setMessage(`Attention : l'image fait ${bitmap.width}×${bitmap.height} px, le fichier de salle annonce ${room.image.width}×${room.image.height}.`, true);
+  const { width: w0, height: h0 } = room.image;
+  const resized = w0 !== bitmap.width || h0 !== bitmap.height;
+  const rescale = resized && sameAspect(w0, h0, bitmap.width, bitmap.height);
+  if (resized && !rescale)
+    setMessage(`Attention : l'image fait ${bitmap.width}×${bitmap.height} px, le fichier de salle annonce ${w0}×${h0} ` +
+      "(proportions différentes : plan recadré ou modifié ?). Les places ne sont pas déplacées ; relancez la détection si besoin.", true);
   const session = new EditorSession(room);
   const c: Current = { name, session, bitmap, off: () => {} };
   c.off = session.onChange(() => onSessionChange(c));
   current = c;
   // le viewer prend possession de l'ImageBitmap (il le ferme au changement de contenu) : on lui en donne une copie
   viewer.setContent(await createImageBitmap(bitmap), room);
+  if (rescale && current === c) {
+    // même plan à une autre résolution : on suit l'image (modification enregistrée comme les autres, annulable)
+    session.apply((r) => rescaleRoom(r, bitmap.width, bitmap.height));
+    setMessage(`Image redimensionnée (${w0}×${h0} → ${bitmap.width}×${bitmap.height} px) : places mises à l'échelle.`);
+  }
   $("canvas").setAttribute("aria-label", `Plan de la salle ${name}, ${room.points.length} places`);
   list.select(name);
   setUrlRoom(name);
