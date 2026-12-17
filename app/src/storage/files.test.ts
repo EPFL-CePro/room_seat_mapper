@@ -25,6 +25,11 @@ describe("indexFiles", () => {
     const m = indexFiles([f("X.png"), f("X.room.json"), f("notes.txt")]);
     expect([...m.keys()]).toEqual(["X"]);
   });
+  it("accepte les images WebP", () => {
+    const m = indexFiles([f("images/W.webp"), f("rooms/W.room.json"), f("images/V.WEBP")]);
+    expect([...m.keys()].sort()).toEqual(["V", "W"]);
+    expect(m.get("W")?.image).toBeDefined();
+  });
   it("une image de check/ seule n'est pas une salle", () => {
     expect(indexFiles([f("check/Z.jpg")]).size).toBe(0);
   });

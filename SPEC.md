@@ -99,7 +99,7 @@ La logique métier (model, geometry, numbering, history) n'importe rien du DOM.
 
 ### 5.2 Écrans
 1. **Liste des salles** : tableau (nom, statut, nb de places, note), filtre par statut, recherche,
-   « Ouvrir ». Charge un dossier (FSA) ou un lot de fichiers (`.jpg` + `.room.json`) ; une image sans
+   « Ouvrir ». Charge un dossier (FSA) ou un lot de fichiers (`.jpg`/`.png`/`.webp` + `.room.json`) ; une image sans
    `room.json` apparaît en `todo`.
 2. **Éditeur de salle** : canvas plein cadre, barre d'outils, panneau latéral (statut, nb de places,
    numérotation, note), boutons **Valider** / **À corriger**, navigation salle précédente/suivante.
@@ -163,7 +163,7 @@ Les séparations mobiles à l'intérieur d'une salle sont un cas particulier, ho
 ## 8. Dossiers, stockage et import/export
 Un projet = un dossier de travail avec **trois dossiers obligatoires** (un fichier par salle, même nom) :
 ```
-images/   <salle>.jpg        images de base, jamais modifiées
+images/   <salle>.jpg        images de base (.jpg, .jpeg, .png ou .webp), jamais modifiées
 check/    <salle>.jpg        images de contrôle : points et numéros dessinés sur l'image de base
 coords/   <salle>.csv        coordonnées x,y,label (contrat room_plans)
 rooms/    <salle>.room.json  état de travail de l'application (§3) — quatrième dossier, interne

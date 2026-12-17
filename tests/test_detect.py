@@ -65,6 +65,19 @@ def test_process_room_writes_three_outputs(project):
     assert [p.name for p in (project / "coords").iterdir()] == ["S1.csv"]   # coords/ = CSV seulement
 
 
+def test_process_room_webp_with_transparency(tmp_path):
+    """Plan WebP à fond transparent : détecté comme sur fond blanc, contrôle toujours en JPEG."""
+    (tmp_path / "images").mkdir()
+    plan = synthetic_plan()
+    rgba = Image.new("RGBA", plan.size, (0, 0, 0, 0))
+    rgba.putalpha(Image.eval(plan, lambda v: 255 - v))   # traits noirs opaques, reste transparent
+    rgba.save(tmp_path / "images" / "W1.webp", lossless=True)
+    assert run(tmp_path, None, None)[0].status == "ok"
+    room = load_room(tmp_path / "rooms" / "W1.room.json")
+    assert room["image"]["file"] == "W1.webp" and len(room["points"]) == 12
+    assert Image.open(tmp_path / "check" / "W1.jpg").format == "JPEG"
+
+
 def test_snake_order_on_synthetic_grid(project):
     process_room(project, "S1", {"start": "left"})
     room = load_room(project / "rooms" / "S1.room.json")

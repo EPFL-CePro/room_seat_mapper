@@ -14,7 +14,7 @@ Un projet est un dossier :
 
 ```
 <projet>/
-  images/   <salle>.jpg          les plans (jamais modifiés)
+  images/   <salle>.jpg          les plans, .jpg/.png/.webp (jamais modifiés)
   rooms/    <salle>.room.json    l'état de travail de l'application
   coords/   <salle>.csv          le résultat : x,y,label
   check/    <salle>.jpg          le plan avec les places et numéros dessinés dessus
@@ -119,7 +119,7 @@ dans l'ordre du serpentin → Entrée → **Valider**.
 
 ## 10. En cas de problème
 
-- **Rien ne s'affiche** : le dossier doit contenir `images/<salle>.jpg`.
+- **Rien ne s'affiche** : le dossier doit contenir `images/<salle>.jpg` (ou `.png`, `.webp`).
 - **« room.json invalide »** dans la liste : ouvrir le fichier, ou le supprimer pour repartir du plan seul.
 - **Le plan ne fait pas la taille annoncée** : l'image a changé depuis la création du `room.json` ; vérifier les places.
 - **Les raccourcis ne marchent pas** : le focus est dans un champ ; cliquer sur le plan puis réessayer.

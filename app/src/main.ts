@@ -265,7 +265,7 @@ async function load(project_: Project): Promise<void> {
   viewer.setContent(null, null);
   list.setRooms(summaries);
   renderPanel();
-  setMessage(summaries.length === 0 ? "Aucune image .jpg/.png trouvée (attendu : images/<salle>.jpg)." : "");
+  setMessage(summaries.length === 0 ? "Aucune image .jpg/.png/.webp trouvée (attendu : images/<salle>.jpg)." : "");
   const first = summaries[0];
   if (first) await openRoom(first.name);
 }

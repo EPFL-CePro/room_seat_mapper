@@ -10,7 +10,7 @@ export interface PickedFile {
   file: Blob;
 }
 
-const IMAGE_RE = /\.(jpe?g|png)$/i;
+const IMAGE_RE = /\.(jpe?g|png|webp)$/i;
 const ROOM_RE = /\.room\.json$/i;
 const IGNORED_DIRS = new Set(["check", "coords"]);
 

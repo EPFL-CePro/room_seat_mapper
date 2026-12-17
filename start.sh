@@ -49,7 +49,7 @@ if [ -z "$(ls -A data/images 2>/dev/null)" ]; then
   echo "data/images est vide : copie des plans de prototype/map…"
   cp prototype/map/*.jpg data/images/   # copie (pas de lien) : le sélecteur de dossier du navigateur gère mal les liens
 fi
-echo "$(ls data/images/*.jpg 2>/dev/null | wc -l) plan(s) dans data/images."
+echo "$(ls data/images/ 2>/dev/null | grep -ciE '\.(jpe?g|png|webp)$') plan(s) dans data/images."
 
 # ---------------------------------------------------------------- 3. Détection
 if [ -z "$(ls data/rooms/*.room.json 2>/dev/null)" ]; then

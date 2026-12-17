@@ -31,7 +31,8 @@ from .roomfile import RoomFileError, check_room
 
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 WRITABLE = {"rooms": ".room.json", "coords": ".csv", "check": ".jpg"}
-IMAGE_EXT = (".jpg", ".jpeg", ".png")
+IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp")
+mimetypes.add_type("image/webp", ".webp")  # absent de certaines tables système (Python < 3.13)
 MAX_BODY = 32 * 1024 * 1024
 MARKER = b'<meta name="room-seat-mapper-server" content="1">'  # l'application ne cherche le serveur de projet que si elle le voit
 

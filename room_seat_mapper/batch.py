@@ -27,17 +27,37 @@ class Result:
         return f"{self.name}: {self.info}"
 
 
+IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp")  # ordre de priorité si une salle a plusieurs images
+
+
+def find_image(project: Path, name: str) -> Path:
+    """Image de base de la salle (extension indifférente à la casse) ; `<salle>.jpg` si aucune n'existe."""
+    images = project / "images"
+    found = {p.suffix.lower(): p for p in (images.iterdir() if images.is_dir() else []) if p.stem == name and p.is_file()}
+    return next((found[e] for e in IMAGE_EXT if e in found), images / f"{name}.jpg")
+
+
 def project_paths(project: Path, name: str) -> dict[str, Path]:
     return {
-        "image": project / "images" / f"{name}.jpg",
+        "image": find_image(project, name),
         "room": project / "rooms" / f"{name}.room.json",
         "csv": project / "coords" / f"{name}.csv",
         "check": project / "check" / f"{name}.jpg",
     }
 
 
+def to_rgb(im: Image.Image) -> Image.Image:
+    """RGB ; la transparence (PNG/WebP) est posée sur fond blanc, sinon elle deviendrait noire (fausses tables)."""
+    if im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info):
+        rgba = im.convert("RGBA")
+        bg = Image.new("RGB", rgba.size, "white")
+        bg.paste(rgba, mask=rgba.getchannel("A"))
+        return bg
+    return im.convert("RGB")
+
+
 def list_rooms(project: Path) -> list[str]:
-    return sorted(p.stem for p in (project / "images").glob("*.jpg"))
+    return sorted({p.stem for p in (project / "images").iterdir() if p.is_file() and p.suffix.lower() in IMAGE_EXT})
 
 
 DEFAULT_CONFIG = Path(__file__).with_name("rooms.json")
@@ -98,7 +118,7 @@ def process_room(project: Path, name: str, cfg: dict, force: bool = False) -> Re
         return Result(name, "kept", f"conservée ({why})")
 
     with Image.open(paths["image"]) as im:
-        img = im.convert("RGB")
+        img = to_rgb(im)
     if cfg.get("skip"):
         room = new_room(name, paths["image"].name, *img.size)
         room.update(note=str(cfg["skip"]), updatedAt=_now())

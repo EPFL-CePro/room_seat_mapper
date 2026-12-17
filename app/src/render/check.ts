@@ -4,6 +4,8 @@ import type { Room } from "../model/room";
 
 export function drawCheck(ctx: CanvasRenderingContext2D, bitmap: ImageBitmap, room: Room): void {
   const { width, height } = bitmap;
+  ctx.fillStyle = "white"; // fond blanc : une image PNG/WebP transparente donnerait du noir en JPEG
+  ctx.fillRect(0, 0, width, height);
   ctx.drawImage(bitmap, 0, 0);
   const fs = Math.max(13, Math.floor(Math.min(width, height) * 0.011));
   ctx.textAlign = "center";

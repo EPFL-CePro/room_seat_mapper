@@ -3,7 +3,7 @@
 Outil **indépendant** (pas lié à eXamc) qui prépare les coordonnées des places d'une salle, en amont de
 l'outil `room_plans` (génération des plans de salles pour les enseignants).
 
-Entrée : l'image d'une salle (`<salle>.jpg`). Sortie : `<salle>.csv` avec `x,y,label` (pixels de l'image).
+Entrée : l'image d'une salle (`<salle>.jpg`, `.png` ou `.webp`). Sortie : `<salle>.csv` avec `x,y,label` (pixels de l'image).
 
 État : lot Python de détection (`room_seat_mapper/`) et application web de vérification/correction (`app/`).
 Voir `NOTES.md` pour le contexte et `SPEC.md` pour la spécification.

@@ -17,6 +17,7 @@ def srv(tmp_path):
     (project / "images").mkdir(parents=True)
     (project / "images" / "A.jpg").write_bytes(b"JPEGDATA")
     (project / "images" / "B.png").write_bytes(b"PNGDATA")
+    (project / "images" / "C.webp").write_bytes(b"WEBPDATA")
     (project / "images" / "notes.txt").write_text("pas une image")
     (project / "rooms").mkdir()
     (project / "rooms" / "A.room.json").write_text(json.dumps(new_room("A", "A.jpg", 10, 10)), encoding="utf-8")
@@ -49,7 +50,7 @@ def test_project_listing_and_static(srv):
     status, body = call(base + "/api/project")
     rooms = json.loads(body)["rooms"]
     assert status == 200
-    assert [(r["name"], r["image"], r["room"] is not None) for r in rooms] == [("A", "A.jpg", True), ("B", "B.png", False)]
+    assert [(r["name"], r["image"], r["room"] is not None) for r in rooms] == [("A", "A.jpg", True), ("B", "B.png", False), ("C", "C.webp", False)]
     assert call(base + "/")[1] == b"<html><head></head>app</html>".replace(b"</head>", MARKER + b"</head>")
     assert call(base + "/index.html")[1] == call(base + "/")[1]
 
@@ -58,6 +59,8 @@ def test_image_download_and_traversal(srv):
     base, _, _ = srv
     assert call(base + "/data/images/A.jpg") == (200, b"JPEGDATA")
     assert call(base + "/data/images/nope.jpg")[0] == 404
+    with urllib.request.urlopen(base + "/data/images/C.webp") as r:
+        assert (r.status, r.headers["Content-Type"], r.read()) == (200, "image/webp", b"WEBPDATA")
     assert call(base + "/data/images/notes.txt")[0] == 404
     assert call(base + "/data/images/..%2F..%2Fsecret.txt")[0] == 404
     assert call(base + "/data/rooms/A.room.json")[0] == 404   # lecture via /api/project seulement
