@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "id": "CM_1_113",
+  "image": {
+    "file": "CM_1_113.webp",
+    "width": 2136,
+    "height": 2325
+  },
+  "status": "done",
+  "note": "",
+  "seatModel": {
+    "kind": "table",
+    "stride": 1
+  },
+  "points": [
+    {
+      "id": "p3",
+      "x": 1185.4407540394973,
+      "y": 1635.7692998204668,
+      "label": 1,
+      "source": "manual"
+    },
+    {
+      "id": "p5",
+      "x": 1185.4407540394973,
+      "y": 1348.2692998204668,
+      "label": 2,
+      "source": "manual"
+    },
+    {
+      "id": "p7",
+      "x": 1185.4407540394973,
+      "y": 1060.7692998204668,
+      "label": 3,
+      "source": "manual"
+    },
+    {
+      "id": "p9",
+      "x": 1185.4407540394973,
+      "y": 772.7692998204668,
+      "label": 4,
+      "source": "manual"
+    },
+    {
+      "id": "p10",
+      "x": 877.4407540394973,
+      "y": 772.7692998204668,
+      "label": 5,
+      "source": "manual"
+    },
+    {
+      "id": "p12",
+      "x": 877.4407540394973,
+      "y": 1060.7692998204668,
+      "label": 6,
+      "source": "manual"
+    },
+    {
+      "id": "p14",
+      "x": 877.4407540394973,
+      "y": 1348.2692998204668,
+      "label": 7,
+      "source": "manual"
+    },
+    {
+      "id": "p16",
+      "x": 877.4407540394973,
+      "y": 1635.7692998204668,
+      "label": 8,
+      "source": "manual"
+    },
+    {
+      "id": "p19",
+      "x": 590.4407540394973,
+      "y": 1239.7692998204668,
+      "label": 9,
+      "source": "manual"
+    },
+    {
+      "id": "p21",
+      "x": 590.4407540394973,
+      "y": 1016.7692998204668,
+      "label": 10,
+      "source": "manual"
+    },
+    {
+      "id": "p23",
+      "x": 590.4407540394973,
+      "y": 758.2692998204668,
+      "label": 11,
+      "source": "manual"
+    }
+  ],
+  "numbering": {
+    "mode": "snake",
+    "start": "right",
+    "axis": "columns",
+    "direction": "asc",
+    "rows": "straight",
+    "center": null
+  },
+  "zones": [],
+  "detection": {
+    "tool": "pdf2room",
+    "model": {
+      "long": 81,
+      "short": 56
+    },
+    "teacherDesk": {
+      "x": 872,
+      "y": 977
+    },
+    "options": {
+      "seats": "boxes",
+      "everyOtherRow": false
+    }
+  },
+  "updatedAt": "2026-12-18T11:10:11.304Z"
+}

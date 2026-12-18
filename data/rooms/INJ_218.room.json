@@ -2,9 +2,9 @@
   "version": 1,
   "id": "INJ_218",
   "image": {
-    "file": "INJ_218.jpg",
-    "width": 699,
-    "height": 769
+    "file": "INJ_218.webp",
+    "width": 2136,
+    "height": 2325
   },
   "status": "done",
   "note": "",
@@ -14,340 +14,340 @@
   },
   "points": [
     {
-      "id": "p1",
-      "x": 516,
-      "y": 166.5,
-      "label": 1,
-      "source": "auto"
-    },
-    {
-      "id": "p2",
-      "x": 516,
-      "y": 214,
-      "label": 2,
-      "source": "auto"
-    },
-    {
       "id": "p3",
-      "x": 516,
-      "y": 262,
-      "label": 3,
-      "source": "auto"
+      "x": 1455.3850987432675,
+      "y": 1898.3931777378812,
+      "label": 1,
+      "source": "manual"
     },
     {
       "id": "p4",
-      "x": 516,
-      "y": 308.5,
-      "label": 4,
-      "source": "auto"
+      "x": 1455.3850987432675,
+      "y": 1756.3931777378812,
+      "label": 2,
+      "source": "manual"
     },
     {
       "id": "p5",
-      "x": 516,
-      "y": 356,
-      "label": 5,
-      "source": "auto"
+      "x": 1455.3850987432675,
+      "y": 1614.8931777378814,
+      "label": 3,
+      "source": "manual"
     },
     {
       "id": "p6",
-      "x": 451,
-      "y": 166.5,
-      "label": 6,
-      "source": "auto"
+      "x": 1568.3761220825852,
+      "y": 1213.3931777378816,
+      "label": 4,
+      "source": "manual"
     },
     {
       "id": "p7",
-      "x": 451,
-      "y": 214,
-      "label": 7,
-      "source": "auto"
+      "x": 1568.3761220825852,
+      "y": 1071.8931777378816,
+      "label": 5,
+      "source": "manual"
     },
     {
       "id": "p8",
-      "x": 451,
-      "y": 262,
-      "label": 8,
-      "source": "auto"
+      "x": 1568.3761220825852,
+      "y": 929.8931777378815,
+      "label": 6,
+      "source": "manual"
     },
     {
       "id": "p9",
-      "x": 451,
-      "y": 308.5,
-      "label": 9,
-      "source": "auto"
+      "x": 1568.3761220825852,
+      "y": 788.3931777378815,
+      "label": 7,
+      "source": "manual"
     },
     {
       "id": "p10",
-      "x": 451,
-      "y": 356,
-      "label": 10,
-      "source": "auto"
+      "x": 1568.3761220825852,
+      "y": 646.3931777378815,
+      "label": 8,
+      "source": "manual"
     },
     {
       "id": "p11",
-      "x": 479,
-      "y": 487,
-      "label": 11,
-      "source": "auto"
+      "x": 1377,
+      "y": 646.3931777378815,
+      "label": 9,
+      "source": "manual"
     },
     {
       "id": "p12",
-      "x": 479,
-      "y": 536.5,
-      "label": 12,
-      "source": "auto"
+      "x": 1377,
+      "y": 788.3931777378815,
+      "label": 10,
+      "source": "manual"
     },
     {
       "id": "p13",
-      "x": 479,
-      "y": 584,
-      "label": 13,
-      "source": "auto"
+      "x": 1377,
+      "y": 929.8931777378815,
+      "label": 11,
+      "source": "manual"
     },
     {
       "id": "p14",
-      "x": 413,
-      "y": 584,
-      "label": 14,
-      "source": "auto"
+      "x": 1377,
+      "y": 1071.8931777378816,
+      "label": 12,
+      "source": "manual"
     },
     {
       "id": "p15",
-      "x": 413,
-      "y": 536.5,
-      "label": 15,
-      "source": "auto"
+      "x": 1377,
+      "y": 1213.3931777378816,
+      "label": 13,
+      "source": "manual"
     },
     {
       "id": "p16",
-      "x": 413,
-      "y": 487,
-      "label": 16,
-      "source": "auto"
+      "x": 1275.0224416517055,
+      "y": 1614.8931777378814,
+      "label": 14,
+      "source": "manual"
     },
     {
       "id": "p17",
-      "x": 388.5,
-      "y": 356,
-      "label": 17,
-      "source": "auto"
+      "x": 1275.0224416517055,
+      "y": 1756.3931777378812,
+      "label": 15,
+      "source": "manual"
     },
     {
       "id": "p18",
-      "x": 388.5,
-      "y": 308.5,
-      "label": 18,
-      "source": "auto"
+      "x": 1275.0224416517055,
+      "y": 1898.3931777378812,
+      "label": 16,
+      "source": "manual"
     },
     {
       "id": "p19",
-      "x": 388.5,
-      "y": 262,
-      "label": 19,
-      "source": "auto"
+      "x": 1081.5592459605025,
+      "y": 1898.3931777378812,
+      "label": 17,
+      "source": "manual"
     },
     {
       "id": "p20",
-      "x": 388.5,
-      "y": 214,
-      "label": 20,
-      "source": "auto"
+      "x": 1081.5592459605025,
+      "y": 1756.3931777378812,
+      "label": 18,
+      "source": "manual"
     },
     {
       "id": "p21",
-      "x": 388.5,
-      "y": 166.5,
-      "label": 21,
-      "source": "auto"
+      "x": 1081.5592459605025,
+      "y": 1614.8931777378814,
+      "label": 19,
+      "source": "manual"
     },
     {
       "id": "p22",
-      "x": 326.5,
-      "y": 166.5,
-      "label": 22,
-      "source": "auto"
+      "x": 1202.8985637342907,
+      "y": 1213.3931777378816,
+      "label": 20,
+      "source": "manual"
     },
     {
       "id": "p23",
-      "x": 326.5,
-      "y": 214,
-      "label": 23,
-      "source": "auto"
+      "x": 1202.8985637342907,
+      "y": 1071.8931777378816,
+      "label": 21,
+      "source": "manual"
     },
     {
       "id": "p24",
-      "x": 326.5,
-      "y": 262,
-      "label": 24,
-      "source": "auto"
+      "x": 1202.8985637342907,
+      "y": 929.8931777378815,
+      "label": 22,
+      "source": "manual"
     },
     {
       "id": "p25",
-      "x": 326.5,
-      "y": 308.5,
-      "label": 25,
-      "source": "auto"
+      "x": 1202.8985637342907,
+      "y": 788.3931777378815,
+      "label": 23,
+      "source": "manual"
     },
     {
       "id": "p26",
-      "x": 326.5,
-      "y": 356,
-      "label": 26,
-      "source": "auto"
+      "x": 1202.8985637342907,
+      "y": 646.3931777378815,
+      "label": 24,
+      "source": "manual"
     },
     {
       "id": "p27",
-      "x": 350.5,
-      "y": 487,
-      "label": 27,
-      "source": "auto"
+      "x": 999,
+      "y": 646.3931777378815,
+      "label": 25,
+      "source": "manual"
     },
     {
       "id": "p28",
-      "x": 350.5,
-      "y": 536.5,
-      "label": 28,
-      "source": "auto"
+      "x": 999,
+      "y": 788.3931777378815,
+      "label": 26,
+      "source": "manual"
     },
     {
       "id": "p29",
-      "x": 350.5,
-      "y": 584,
-      "label": 29,
-      "source": "auto"
+      "x": 999,
+      "y": 929.8931777378815,
+      "label": 27,
+      "source": "manual"
     },
     {
       "id": "p30",
-      "x": 287.5,
-      "y": 584,
-      "label": 30,
-      "source": "auto"
+      "x": 999,
+      "y": 1071.8931777378816,
+      "label": 28,
+      "source": "manual"
     },
     {
       "id": "p31",
-      "x": 287.5,
-      "y": 536.5,
-      "label": 31,
-      "source": "auto"
+      "x": 999,
+      "y": 1213.3931777378816,
+      "label": 29,
+      "source": "manual"
     },
     {
       "id": "p32",
-      "x": 287.5,
-      "y": 487,
-      "label": 32,
-      "source": "auto"
+      "x": 884.4999999999999,
+      "y": 1614.8931777378814,
+      "label": 30,
+      "source": "manual"
     },
     {
       "id": "p33",
-      "x": 262.5,
-      "y": 356,
-      "label": 33,
-      "source": "auto"
+      "x": 884.4999999999999,
+      "y": 1756.3931777378812,
+      "label": 31,
+      "source": "manual"
     },
     {
       "id": "p34",
-      "x": 262.5,
-      "y": 308.5,
-      "label": 34,
-      "source": "auto"
+      "x": 884.4999999999999,
+      "y": 1898.3931777378812,
+      "label": 32,
+      "source": "manual"
     },
     {
       "id": "p35",
-      "x": 262.5,
-      "y": 262,
-      "label": 35,
-      "source": "auto"
+      "x": 701.4721723518851,
+      "y": 1898.3931777378812,
+      "label": 33,
+      "source": "manual"
     },
     {
       "id": "p36",
-      "x": 262.5,
-      "y": 214,
-      "label": 36,
-      "source": "auto"
+      "x": 701.4721723518851,
+      "y": 1756.3931777378812,
+      "label": 34,
+      "source": "manual"
     },
     {
       "id": "p37",
-      "x": 262.5,
-      "y": 166.5,
-      "label": 37,
-      "source": "auto"
+      "x": 701.4721723518851,
+      "y": 1614.8931777378814,
+      "label": 35,
+      "source": "manual"
     },
     {
       "id": "p38",
-      "x": 201,
-      "y": 166.5,
-      "label": 38,
-      "source": "auto"
+      "x": 814.4631956912028,
+      "y": 1213.3931777378816,
+      "label": 36,
+      "source": "manual"
     },
     {
       "id": "p39",
-      "x": 201,
-      "y": 214,
-      "label": 39,
-      "source": "auto"
+      "x": 814.4631956912028,
+      "y": 1071.8931777378816,
+      "label": 37,
+      "source": "manual"
     },
     {
       "id": "p40",
-      "x": 201,
-      "y": 262,
-      "label": 40,
-      "source": "auto"
+      "x": 814.4631956912028,
+      "y": 929.8931777378815,
+      "label": 38,
+      "source": "manual"
     },
     {
       "id": "p41",
-      "x": 201,
-      "y": 308.5,
-      "label": 41,
-      "source": "auto"
+      "x": 814.4631956912028,
+      "y": 788.3931777378815,
+      "label": 39,
+      "source": "manual"
     },
     {
       "id": "p42",
-      "x": 224.5,
-      "y": 487,
-      "label": 42,
-      "source": "auto"
+      "x": 814.4631956912028,
+      "y": 646.3931777378815,
+      "label": 40,
+      "source": "manual"
     },
     {
       "id": "p43",
-      "x": 224.5,
-      "y": 536.5,
-      "label": 43,
-      "source": "auto"
+      "x": 621,
+      "y": 646.3931777378815,
+      "label": 41,
+      "source": "manual"
     },
     {
       "id": "p44",
-      "x": 224.5,
-      "y": 584,
-      "label": 44,
-      "source": "auto"
+      "x": 621,
+      "y": 788.3931777378815,
+      "label": 42,
+      "source": "manual"
     },
     {
       "id": "p45",
-      "x": 135,
-      "y": 308.5,
-      "label": 45,
-      "source": "auto"
+      "x": 621,
+      "y": 929.8931777378815,
+      "label": 43,
+      "source": "manual"
     },
     {
       "id": "p46",
-      "x": 135,
-      "y": 262,
-      "label": 46,
-      "source": "auto"
+      "x": 621,
+      "y": 1071.8931777378816,
+      "label": 44,
+      "source": "manual"
     },
     {
       "id": "p47",
-      "x": 135,
-      "y": 214,
-      "label": 47,
-      "source": "auto"
+      "x": 432,
+      "y": 1071.8931777378816,
+      "label": 45,
+      "source": "manual"
     },
     {
       "id": "p48",
-      "x": 135,
-      "y": 166.5,
+      "x": 432,
+      "y": 929.8931777378815,
+      "label": 46,
+      "source": "manual"
+    },
+    {
+      "id": "p49",
+      "x": 432,
+      "y": 788.3931777378815,
+      "label": 47,
+      "source": "manual"
+    },
+    {
+      "id": "p50",
+      "x": 432,
+      "y": 646.3931777378815,
       "label": 48,
-      "source": "auto"
+      "source": "manual"
     }
   ],
   "numbering": {
@@ -360,16 +360,19 @@
   },
   "zones": [],
   "detection": {
-    "tool": "room_coords",
+    "tool": "pdf2room",
     "model": {
-      "long": 48,
-      "short": 24
+      "long": 142,
+      "short": 71
     },
     "teacherDesk": {
-      "x": 545,
-      "y": 322
+      "x": 1648.5,
+      "y": 1050
     },
-    "options": {}
+    "options": {
+      "seats": "tables",
+      "everyOtherRow": false
+    }
   },
-  "updatedAt": "2026-12-16T12:49:40.424Z"
+  "updatedAt": "2026-12-18T11:19:35.524Z"
 }
