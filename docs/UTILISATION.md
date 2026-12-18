@@ -48,7 +48,12 @@ Le dossier choisi doit contenir `images/`. Les salles sans `rooms/<salle>.room.j
   Un avertissement s'affiche si le `room.json` est invalide ou si l'image manque.
 - **Centre — le plan** : points rouges numérotés, **violets** pour les places saisies à la main.
   Au-dessus : la barre d'outils, puis une ligne d'aide qui explique l'outil actif.
-- **Droite — la salle** : boutons Valider / À corriger (statut à faire / fait) et état de l'enregistrement.
+- **Droite — la salle** : boutons Valider / À corriger (statut à faire / fait), **Renommer…** (renomme tous les fichiers
+  de la salle : `images/`, `rooms/` — avec son `id` —, `coords/`, `check/`, `numbered/` ; refusé si le nom est déjà pris ;
+  pas en mode « fichiers choisis un par un »), **Supprimer…** (après confirmation, déplace tous les fichiers de la salle
+  dans `deleted/<salle>-<date>/` du dossier de projet : rien n'est effacé ; pour récupérer la salle, remettre les fichiers
+  dans leurs dossiers), **commentaire** libre (enregistré dans
+  `room.json`, champ `comment`, conservé si la détection est relancée) et état de l'enregistrement.
 
 ### Déplacer la vue
 Molette ou pincement : zoom sous le curseur · glisser avec le bouton **✋** de la barre d'outils (touche H), le bouton du milieu, ou **Espace** +
@@ -65,6 +70,7 @@ Changer de salle enregistre d'abord la salle courante.
 |---|---|---|
 | **Sélection** | V | Clic = sélectionner · Maj+clic = ajouter/retirer · glisser dans le vide = encadrer · glisser une place = la déplacer (avec toute la sélection) · **Suppr.** = supprimer · Échap = tout désélectionner · Ctrl+A = tout sélectionner |
 | **Ajouter** | A | Un clic **entre deux places consécutives** (ex. 5 et 6) y insère la place avec le numéro du milieu (6) : les suivantes sont renumérotées. Ailleurs, la place prend le numéro suivant. Un clic sur une place existante la sélectionne (pas de doublon). |
+| **Transformer** | T | Avec **2 places ou plus sélectionnées**, un cadre à poignées les entoure : **coins** = redimensionner (Maj : mêmes proportions, Alt : depuis le centre) · **côtés** = étirer ou resserrer dans un sens · **rond au-dessus** = tourner autour du centre (Maj : pas de 15°) · **dedans** = déplacer (Maj : à l'horizontale ou à la verticale). Le cadre tourne avec les places. Ailleurs, l'outil sélectionne comme **Sélection**. Les numéros suivent leurs places ; un geste = une annulation (Ctrl+Z) |
 | **Combler entre 2** | I | Avec **deux places sélectionnées** (Maj+clic) : ajoute les places manquantes entre elles, régulièrement espacées (leur nombre est déduit de l'écart habituel entre places), numérotées à la suite de la plus petite. |
 | **Ligne de départ** | L | Tracer une flèche, voir §5.1 |
 | **Cliquer dans l'ordre** | O | Voir §5.2 |
@@ -90,6 +96,38 @@ Outil **Cliquer dans l'ordre** (O) : on clique les places **dans l'ordre voulu**
 - **Entrée** (ou le bouton vert **Terminer**) valide · **Retour arrière** annule le dernier clic · **Échap** abandonne.
 - Changer d'outil ou de salle valide les clics en cours. Quand toutes les places existantes sont cliquées, c'est validé tout seul.
 - Les places non cliquées prennent les numéros suivants, dans leur ordre actuel.
+
+### 5.3 Réorganiser une sélection — panneau « Places » (à droite)
+Pour corriger une partie de la salle sans tout renuméroter. Sélectionner les places (clic, Maj+clic, cadre, Ctrl+A), ou
+taper leurs **numéros** dans le champ du panneau (`5-12, 20`, puis Entrée). **Ctrl+I** inverse la sélection. Case
+**Ordre** (barre d'outils) : relie les places dans l'ordre des numéros, avec le sens : on voit tout de suite un saut.
+
+**Ordre** (les numéros restent 1..N sans trou ; les autres places gardent leur enchaînement) :
+
+| Action | Touche | Effet |
+|---|---|---|
+| Inverser / échanger | R | inverse l'ordre de la sélection ; avec **2 places**, échange leurs numéros |
+| Serpentin | N | renumérote la sélection en serpentin (règle de la salle) **avec ses propres numéros** : répare une zone en désordre |
+| Avancer / Reculer | [ / ] | d'un rang ; un groupe se déplace d'un bloc |
+| En premier / En dernier | Début / Fin | toute la sélection en tête ou à la fin, dans son ordre |
+| Après n° … | | toute la sélection juste après ce numéro (0 = en tête) |
+| N° 1 ici | | (1 place) elle devient n° 1 ; l'ordre tourne, rien d'autre ne change |
+| ↺ / ↻ Numérotation | | fait tourner le **motif** de numérotation d'un quart de tour, **sans bouger les places** : ex. par colonnes depuis le haut-droite → ↻ → par rangées depuis le bas-droite. Le motif actuel est lu sur la sélection (coin du n° 1, sens du 1 vers le 2) ; la sélection garde ses numéros. Rangées droites seulement |
+
+**Disposition** (les places déplacées passent en violet, « saisies à la main ») :
+
+| Action | Touche | Effet |
+|---|---|---|
+| Déplacer | flèches | 1 px (Maj : 10 px) ; ou glisser à la souris (**Maj** pendant le glisser : seulement à l'horizontale ou à la verticale) |
+| Aligner ─ / │ | | même hauteur / même colonne (à la médiane) |
+| Aligner en grille | G | rangées et colonnes bien droites : même y par rangée, même x par colonne (places proches regroupées) ; les écarts ne changent pas |
+| Répartir ↔ / ↕ | | espacement régulier entre les deux extrêmes (3 places ou plus) |
+| Répartir sur la ligne | | régulièrement de la plus petite à la plus grande, dans l'ordre des numéros |
+| Miroir ↔ / ↕ | | retourne la sélection dans son cadre ; les numéros suivent leurs places |
+| Dupliquer | Ctrl+D | copies décalées, numérotées à la suite et sélectionnées (à glisser ensuite) |
+
+Chaque action est une étape d'**annulation** (Ctrl+Z) et repasse la salle « à faire ». Un renumérotage complet ultérieur
+(**Ligne de départ**) remplace l'ordre fait à la main.
 
 ## 6. Salles que la détection ne sait pas lire (amphis…)
 

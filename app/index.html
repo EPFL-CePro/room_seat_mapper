@@ -30,6 +30,7 @@
         <div class="group" role="group" aria-label="Outil">
           <button id="tool-select" type="button" data-tool="select" aria-pressed="true" title="Sélection / déplacement (V)">Sélection</button>
           <button id="tool-add" type="button" data-tool="add" aria-pressed="false" title="Ajouter des places (A)">Ajouter</button>
+          <button id="tool-transform" type="button" data-tool="transform" aria-pressed="false" title="Transformer la sélection : redimensionner, tourner, déplacer (T)">Transformer</button>
           <button id="tool-line" type="button" data-tool="line" aria-pressed="false" title="Ligne de départ : trace le sens de la 1re rangée (L)">Ligne de départ</button>
           <button id="tool-order" type="button" data-tool="order" aria-pressed="false" title="Cliquer les places dans l'ordre (O)">Cliquer dans l'ordre</button>
           <button id="finish-order" type="button" class="ghost" disabled>Terminer</button>
@@ -52,6 +53,7 @@
           <button id="next-room" type="button" title="Salle suivante (Page suiv.)">▶</button>
         </div>
         <label><input id="show-labels" type="checkbox" checked> Numéros</label>
+        <label title="Relier les places dans l'ordre des numéros"><input id="show-order" type="checkbox"> Ordre</label>
       </div>
       <div class="statusline"><span id="message" class="message" role="status"></span></div>
       <canvas id="canvas" tabindex="0" role="img" aria-label="Plan de la salle"></canvas>
@@ -62,7 +64,51 @@
         <div class="row buttons">
           <button id="validate" type="button" disabled>Valider</button>
           <button id="to-review" type="button" disabled>À corriger</button>
+          <button id="rename-room" type="button" disabled>Renommer…</button>
+          <button id="delete-room" type="button" class="danger" disabled>Supprimer…</button>
         </div>
+        <label class="comment" for="comment">Commentaire</label>
+        <textarea id="comment" rows="4" disabled placeholder="Remarque sur cette salle (enregistrée dans le room.json)"></textarea>
+      </section>
+      <section class="arrange" aria-label="Places sélectionnées">
+        <h2>Places <span id="sel-count" class="count"></span></h2>
+        <div class="row">
+          <input id="select-labels" type="text" placeholder="n° : 5-12, 20" aria-label="Sélectionner par numéros">
+          <button id="select-labels-go" type="button" disabled>Sélectionner</button>
+        </div>
+        <div class="row buttons">
+          <button id="select-invert" type="button" title="Inverser la sélection (Ctrl+I)" disabled>Inverser la sélection</button>
+        </div>
+        <h3>Ordre de la sélection</h3>
+        <div class="row buttons">
+          <button id="ord-reverse" type="button" title="Inverser leur ordre ; avec 2 places : les échanger (R)" disabled>Inverser / échanger</button>
+          <button id="ord-snake" type="button" title="Renuméroter en serpentin (règle de la salle) avec leurs propres numéros (N)" disabled>Serpentin</button>
+          <button id="ord-up" type="button" title="Avancer d'un rang ([)" disabled>◀ Avancer</button>
+          <button id="ord-down" type="button" title="Reculer d'un rang (])" disabled>Reculer ▶</button>
+          <button id="ord-first" type="button" title="Mettre en tête, dans leur ordre (Début)" disabled>En premier</button>
+          <button id="ord-last" type="button" title="Mettre à la fin, dans leur ordre (Fin)" disabled>En dernier</button>
+          <button id="ord-start-here" type="button" title="1 place : elle devient n° 1, l'ordre tourne" disabled>N° 1 ici</button>
+          <button id="pos-rot-ccw" type="button" title="Tourner la numérotation d'un quart de tour, sens antihoraire (les places ne bougent pas)" disabled>↺ Numérotation</button>
+          <button id="pos-rot-cw" type="button" title="Tourner la numérotation d'un quart de tour, sens horaire (les places ne bougent pas)" disabled>↻ Numérotation</button>
+        </div>
+        <div class="row">
+          <label for="ord-after">Après n°</label>
+          <input id="ord-after" type="number" min="0" step="1" placeholder="0 = en tête">
+          <button id="ord-after-go" type="button" title="Placer la sélection juste après ce numéro" disabled>Placer</button>
+        </div>
+        <h3>Disposition</h3>
+        <div class="row buttons">
+          <button id="pos-align-h" type="button" title="Même hauteur (y)" disabled>Aligner ─</button>
+          <button id="pos-align-v" type="button" title="Même colonne (x)" disabled>Aligner │</button>
+          <button id="pos-grid" type="button" title="Rangées et colonnes bien droites : même y par rangée, même x par colonne (G)" disabled>Aligner en grille</button>
+          <button id="pos-dist-h" type="button" title="Espacer régulièrement en largeur (3 places ou plus)" disabled>Répartir ↔</button>
+          <button id="pos-dist-v" type="button" title="Espacer régulièrement en hauteur (3 places ou plus)" disabled>Répartir ↕</button>
+          <button id="pos-dist-line" type="button" title="Sur la ligne de la plus petite à la plus grande, dans l'ordre des numéros" disabled>Répartir sur la ligne</button>
+          <button id="pos-mirror-h" type="button" title="Retourner gauche ↔ droite" disabled>Miroir ↔</button>
+          <button id="pos-mirror-v" type="button" title="Retourner haut ↔ bas" disabled>Miroir ↕</button>
+          <button id="pos-duplicate" type="button" title="Dupliquer (Ctrl+D)" disabled>Dupliquer</button>
+        </div>
+        <p class="hint small">Flèches : déplacer la sélection de 1 px (Maj : 10 px).</p>
       </section>
       <section>
         <h2>Enregistrement</h2>
@@ -73,7 +119,7 @@
         </div>
       </section>
       <p class="hint">
-        Sélection : clic, Maj+clic, glisser pour encadrer ; Suppr. supprime ; glisser déplace.
+        Sélection : clic, Maj+clic, glisser pour encadrer ; Suppr. supprime ; glisser déplace (Maj : à l'horizontale ou à la verticale).
         Ajouter : clic (entre deux places consécutives : numérotée entre elles).
         2 places sélectionnées + I : ajoute les places manquantes entre elles.
         Molette : zoom ; Espace + glisser : déplacer la vue. <span class="legend-manual">Violet = place saisie à la main.</span>

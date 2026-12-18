@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EditorSession } from "../editor/session";
 import {
   addPoint, applyClickOrder, deletePoints, fillBetween, gapAt, insertPoints, movePoints, nextPointId, renumber,
-  rescaleRoom, rowTolerance, sameAspect, typicalSpacing,
+  rescaleRoom, rowTolerance, sameAspect, setComment, typicalSpacing,
   setNumbering, setPositions, setStatus, startFromLine,
 } from "./edit";
 import { newRoom, validateRoom, type Room } from "./room";
@@ -355,5 +355,23 @@ describe("places manquantes entre deux places", () => {
     expect(room.status).toBe("todo");
     expect(() => fillBetween(r, "p1", "p1")).toThrow();
     expect(() => fillBetween(r, "p1", "nope")).toThrow();
+  });
+});
+
+describe("commentaire", () => {
+  it("setComment : ajoute, remplace, retire ; ne touche ni places ni statut", () => {
+    const r = { ...addPoint(newRoom("T", "T.jpg", 100, 100), 10, 10).room, status: "done" as const };
+    const a = setComment(r, "Tables 3 et 4 fixées au sol  \n");
+    expect(a.comment).toBe("Tables 3 et 4 fixées au sol");
+    expect(a.status).toBe("done");
+    expect(a.points).toBe(r.points);
+    expect(validateRoom(a)).toEqual([]);
+    expect(setComment(a, "Tables 3 et 4 fixées au sol")).toBe(a); // inchangé : même objet (pas d'étape d'annulation)
+    const b = setComment(a, "   ");
+    expect("comment" in b).toBe(false);
+    expect(setComment(r, "")).toBe(r);
+  });
+  it("validateRoom refuse un commentaire non textuel", () => {
+    expect(validateRoom({ ...newRoom("T", "T.jpg", 10, 10), comment: 3 })).toContain("comment : chaîne requise");
   });
 });

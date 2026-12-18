@@ -122,6 +122,23 @@ def test_never_overwrites_edited_rooms_without_force(project, edit):
     assert path.read_text() != before
 
 
+def test_comment_survives_redetection(project):
+    """Le commentaire saisi dans l'application est conservé par --force et par un skip."""
+    process_room(project, "S1", {})
+    path = project / "rooms" / "S1.room.json"
+    room = load_room(path)
+    room["comment"] = "Table 7 cassée"
+    save_room(path, room)
+    assert process_room(project, "S1", {}, force=True).status == "ok"
+    assert load_room(path)["comment"] == "Table 7 cassée"
+    assert process_room(project, "S1", {"skip": "fermée"}, force=True).status == "skipped"
+    room = load_room(path)
+    assert (room["comment"], room["note"]) == ("Table 7 cassée", "fermée")
+    room = load_room(path); room.pop("comment"); save_room(path, room)
+    process_room(project, "S1", {}, force=True)
+    assert "comment" not in load_room(path)                      # pas de champ vide ajouté
+
+
 def test_run_isolates_failures(project):
     (project / "images" / "BAD.jpg").write_bytes(b"pas une image")
     results = {r.name: r.status for r in run(project, None, None)}
@@ -230,3 +247,12 @@ def test_vrais_plans(name):
     assert len(det.points) == places
     if start:
         assert det.start == start
+
+
+def test_rooms_in_natural_order(tmp_path):
+    from room_seat_mapper.batch import list_rooms, natural_key
+    (tmp_path / "images").mkdir()
+    for n in ("CM_1_105", "CM_1_2", "CM_1_1", "cm_1_3", "CE_1_6", "2B"):
+        (tmp_path / "images" / f"{n}.jpg").write_bytes(b"x")
+    assert list_rooms(tmp_path) == ["2B", "CE_1_6", "CM_1_1", "CM_1_2", "cm_1_3", "CM_1_105"]
+    assert sorted(["b10", "B2", "a"], key=natural_key) == ["a", "B2", "b10"]

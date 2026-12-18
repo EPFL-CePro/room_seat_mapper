@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -56,8 +57,15 @@ def to_rgb(im: Image.Image) -> Image.Image:
     return im.convert("RGB")
 
 
+def natural_key(name: str) -> tuple:
+    """Ordre « naturel » (comme l'application) : CM_1_2 avant CM_1_105, sans tenir compte des majuscules."""
+    parts = re.split(r"(\d+)", name)
+    return tuple(int(t) if i % 2 else t.lower() for i, t in enumerate(parts)), name
+
+
 def list_rooms(project: Path) -> list[str]:
-    return sorted({p.stem for p in (project / "images").iterdir() if p.is_file() and p.suffix.lower() in IMAGE_EXT})
+    return sorted({p.stem for p in (project / "images").iterdir() if p.is_file() and p.suffix.lower() in IMAGE_EXT},
+                  key=natural_key)
 
 
 DEFAULT_CONFIG = Path(__file__).with_name("rooms.json")
@@ -110,6 +118,14 @@ def _protected(room_path: Path) -> str | None:
     return None
 
 
+def _old_comment(room_path: Path) -> str:
+    """Commentaire saisi dans l'application, à conserver quand la salle est refaite (--force, skip)."""
+    try:
+        return str(load_room(room_path).get("comment") or "") if room_path.exists() else ""
+    except ValueError:
+        return ""
+
+
 def process_room(project: Path, name: str, cfg: dict, force: bool = False) -> Result:
     paths = project_paths(project, name)
     if not paths["image"].exists():
@@ -117,16 +133,21 @@ def process_room(project: Path, name: str, cfg: dict, force: bool = False) -> Re
     if not force and (why := _protected(paths["room"])):
         return Result(name, "kept", f"conservée ({why})")
 
+    comment = _old_comment(paths["room"])
     with Image.open(paths["image"]) as im:
         img = to_rgb(im)
     if cfg.get("skip"):
         room = new_room(name, paths["image"].name, *img.size)
         room.update(note=str(cfg["skip"]), updatedAt=_now())
+        if comment:
+            room["comment"] = comment
         save_room(paths["room"], room)
         return Result(name, "skipped", f"ignorée ({cfg['skip']})")
 
     det = detect(np.array(img.convert("L")), Options.from_config(cfg))
     room = build_room(name, paths["image"].name, img.size, det, cfg)
+    if comment:
+        room["comment"] = comment
     save_room(paths["room"], room)
     if not room["points"]:
         return Result(name, "empty", det.note or "aucune place")

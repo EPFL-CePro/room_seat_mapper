@@ -1,12 +1,14 @@
 import { EditorSession } from "./editor/session";
-import { rescaleRoom, sameAspect, setStatus } from "./model/edit";
+import { rescaleRoom, sameAspect, setComment, setStatus } from "./model/edit";
 import { checkRoom, newRoom, roomToCsv, type Room } from "./model/room";
 import { renderCheckJpeg } from "./render/check";
 import { fsaSupported, openDirectory, pickProjectDirectory } from "./storage/fsa";
-import { openFiles, type PickedFile } from "./storage/files";
+import { compareRoomNames, openFiles, type PickedFile } from "./storage/files";
 import { openServerProject, watchServerChanges } from "./storage/http";
+import { checkNewName } from "./storage/rename";
 import type { Project, RoomSummary } from "./storage/types";
 import { makeZip, type ZipEntry } from "./storage/zip";
+import { ArrangePanel } from "./ui/arrange";
 import { RoomList } from "./ui/roomList";
 import { Tools, type Tool } from "./ui/tools";
 import { Viewer } from "./ui/viewer";
@@ -31,6 +33,11 @@ let project: Project | null = null;
 let summaries: RoomSummary[] = [];
 let current: Current | null = null;
 const edits = new Map<string, Room>(); // salles modifiées pendant la session (version la plus récente)
+// Dernière version enregistrée de chaque salle pendant la session : le projet ne relit pas les fichiers (en mode serveur,
+// les room.json sont lus une fois au chargement), sans cela rouvrir une salle montrerait l'état du chargement.
+const savedRooms = new Map<string, Room>();
+// Relit le projet ouvert (après un renommage) ; null quand le projet vient de fichiers choisis (lecture seule).
+let reopenProject: (() => Promise<Project | null>) | null = null;
 const unexported = new Set<string>();   // modifiées mais pas encore écrites (zip) quand le navigateur n'écrit pas
 let loadToken = 0;
 let autosaveTimer: number | undefined;
@@ -39,6 +46,8 @@ let orderInProgress = false;            // clics de l'outil « ordre » pas enco
 
 const ORDER_HELP = "Cliquez les places dans l'ordre (un clic dans le vide crée une place). Entrée : terminer · Retour arrière : annuler le dernier clic · Échap : abandonner.";
 const TOOL_HELP: Partial<Record<Tool, string>> = {
+  transform: "Sélectionnez au moins 2 places : coins = redimensionner (Maj : proportions, Alt : depuis le centre), côtés = étirer, " +
+    "rond au-dessus = tourner (Maj : pas de 15°), dedans = déplacer.",
   line: "Tracez une flèche sur la 1re rangée, de la 1re place vers la suivante : le serpentin en découle.",
   order: ORDER_HELP,
 };
@@ -59,6 +68,7 @@ const tools = new Tools(viewer, () => current?.session ?? null, {
   },
 });
 $("canvas").dataset.tool = "select";
+const arrange = new ArrangePanel({ getSession: () => current?.session ?? null, onMessage: (t, err) => setMessage(t, err) });
 const list = new RoomList($("rooms"), $<HTMLSelectElement>("status-filter"), $<HTMLInputElement>("search"), (name) => void openRoom(name));
 
 // ------------------------------------------------------------------------------------------------ adresse (URL)
@@ -66,6 +76,12 @@ const list = new RoomList($("rooms"), $<HTMLSelectElement>("status-filter"), $<H
 
 function roomFromUrl(): string | null {
   return new URLSearchParams(location.search).get("room");
+}
+
+function clearUrlRoom(): void {
+  const url = new URL(location.href);
+  url.searchParams.delete("room");
+  history.replaceState(history.state, "", url);
 }
 
 function setUrlRoom(name: string): void {
@@ -87,14 +103,58 @@ function hasUnsaved(): boolean {
   return (current?.session.dirty ?? false) || unexported.size > 0;
 }
 
+// ------------------------------------------------------------------------------------------------ commentaire
+// Le texte est reporté dans la salle après une courte pause de frappe (une étape d'annulation par pause), à la
+// sortie du champ, et avant tout enregistrement ou changement de salle.
+const commentBox = $<HTMLTextAreaElement>("comment");
+let commentTimer: number | undefined;
+let commentShownFor: string | null = null;
+
+function commitComment(): void {
+  window.clearTimeout(commentTimer);
+  const c = current;
+  if (!c || commentShownFor !== c.name) return;
+  const text = commentBox.value;
+  if (setComment(c.session.room, text) !== c.session.room) c.session.apply((r) => setComment(r, text));
+}
+
+commentBox.addEventListener("input", () => {
+  window.clearTimeout(commentTimer);
+  commentTimer = window.setTimeout(commitComment, 600);
+});
+commentBox.addEventListener("change", commitComment);
+commentBox.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    commitComment();
+    void save();
+  }
+});
+
 function renderPanel(): void {
   const c = current;
   const room = c?.session.room ?? null;
   const has = !!room;
+  commentBox.disabled = !has;
+  // pendant la frappe on ne réécrit pas le champ (sauf changement de salle)
+  if (commentShownFor !== (c?.name ?? null) || document.activeElement !== commentBox) {
+    commentBox.value = room?.comment ?? "";
+    commentShownFor = c?.name ?? null;
+  }
   const btn = (id: string) => $<HTMLButtonElement>(id);
   btn("validate").disabled = !has || room?.status === "done";
   btn("to-review").disabled = !has || room?.status === "todo";
   btn("fill-between").disabled = c?.session.selection.size !== 2;
+  const canRename = !!c && !!project?.writer && !!reopenProject;
+  btn("rename-room").disabled = !canRename;
+  btn("delete-room").disabled = !canRename;
+  btn("delete-room").title = canRename || !c
+    ? "Supprimer la salle : ses fichiers vont dans deleted/<salle>-<date>/ (récupérables)"
+    : "Supprimer : impossible quand les fichiers ont été choisis un par un (ouvrez le dossier avec enregistrement direct)";
+  btn("rename-room").title = canRename || !c
+    ? "Renommer la salle : image, room.json, CSV, image de contrôle et plan numéroté"
+    : "Renommer : impossible quand les fichiers ont été choisis un par un (ouvrez le dossier avec enregistrement direct)";
+  arrange.render();
   btn("undo").disabled = !c?.session.canUndo;
   btn("redo").disabled = !c?.session.canRedo;
 
@@ -133,6 +193,7 @@ async function saveSession(c: Current): Promise<boolean> {
     await writer.writeRoom(c.name, JSON.stringify(room, null, 2) + "\n");
     if (outputs) await writer.writeOutputs(c.name, outputs.csv, outputs.jpg);
     c.session.markSaved(room);
+    savedRooms.set(c.name, room);
     setMessage(outputs ? `« ${c.name} » enregistrée (rooms, coords, check).` : `« ${c.name} » enregistrée (aucune place : pas de CSV).`);
     return true;
   } catch (e) {
@@ -142,6 +203,7 @@ async function saveSession(c: Current): Promise<boolean> {
 }
 
 function save(): Promise<boolean> {
+  commitComment();
   const c = current;
   if (!c || !project?.writer || !c.session.dirty) return saving;
   saving = saving.then(() => saveSession(c));
@@ -157,6 +219,7 @@ function scheduleAutosave(): void {
 async function flushCurrent(): Promise<void> {
   const c = current;
   if (!c) return;
+  commitComment();
   tools.commitOrder();
   window.clearTimeout(autosaveTimer);
   if (c.session.dirty) {
@@ -184,11 +247,12 @@ function download(name: string, blob: Blob): void {
 
 async function exportZip(): Promise<void> {
   if (!project) return;
+  commitComment();
   if (current?.session.dirty) {
     edits.set(current.name, current.session.room);
     unexported.add(current.name);
   }
-  const names = [...unexported].sort();
+  const names = [...unexported].sort(compareRoomNames);
   if (names.length === 0) return;
   const enc = new TextEncoder();
   const entries: ZipEntry[] = [];
@@ -224,6 +288,7 @@ async function exportZip(): Promise<void> {
 function onSessionChange(c: Current): void {
   viewer.selected = c.session.selection;
   viewer.setRoom(c.session.room);
+  tools.refreshFrame();
   refreshSummary(c.name, c.session.room);
   renderPanel();
   scheduleAutosave();
@@ -256,7 +321,7 @@ async function openRoom(name: string): Promise<void> {
     return;
   }
   if (token !== loadToken) return void bitmap.close();
-  const room = edits.get(name) ?? stored ?? newRoom(name, (blob as File).name || `${name}.jpg`, bitmap.width, bitmap.height);
+  const room = edits.get(name) ?? savedRooms.get(name) ?? stored ?? newRoom(name, (blob as File).name || `${name}.jpg`, bitmap.width, bitmap.height);
   const { width: w0, height: h0 } = room.image;
   const resized = w0 !== bitmap.width || h0 !== bitmap.height;
   const rescale = resized && sameAspect(w0, h0, bitmap.width, bitmap.height);
@@ -269,6 +334,7 @@ async function openRoom(name: string): Promise<void> {
   current = c;
   // le viewer prend possession de l'ImageBitmap (il le ferme au changement de contenu) : on lui en donne une copie
   viewer.setContent(await createImageBitmap(bitmap), room);
+  tools.refreshFrame();
   if (rescale && current === c) {
     // même plan à une autre résolution : on suit l'image (modification enregistrée comme les autres, annulable)
     session.apply((r) => rescaleRoom(r, bitmap.width, bitmap.height));
@@ -288,6 +354,7 @@ async function load(project_: Project): Promise<void> {
   project = project_;
   summaries = project.summaries.map((s) => ({ ...s }));
   edits.clear();
+  savedRooms.clear();
   unexported.clear();
   viewer.setContent(null, null);
   list.setRooms(summaries);
@@ -304,6 +371,7 @@ async function loadFiles(files: FileList | null): Promise<void> {
   if (hasUnsaved() && !confirm("Des modifications ne sont pas exportées. Ouvrir un autre dossier les perdra. Continuer ?")) return;
   const picked: PickedFile[] = [...files].map((f) => ({ path: f.webkitRelativePath || f.name, file: f }));
   setMessage("Lecture du dossier…");
+  reopenProject = null;
   await load(await openFiles(picked));
 }
 
@@ -312,10 +380,65 @@ async function openWithFsa(): Promise<void> {
     if (hasUnsaved() && !project?.writer && !confirm("Des modifications ne sont pas exportées. Continuer ?")) return;
     const dir = await pickProjectDirectory();
     setMessage("Lecture du dossier…");
+    reopenProject = () => openDirectory(dir);
     await load(await openDirectory(dir));
   } catch (e) {
     if ((e as Error).name !== "AbortError") setMessage((e as Error).message, true);
   }
+}
+
+// ------------------------------------------------------------------------------------------------------ renommer
+
+/** Renomme la salle ouverte (tous ses fichiers), puis relit le dossier sur la salle renommée. */
+async function renameCurrent(): Promise<void> {
+  const c = current;
+  if (!c || !project?.writer || !reopenProject) return;
+  const from = c.name;
+  const answer = prompt(`Nouveau nom pour « ${from} »\n(image, room.json, CSV, image de contrôle et plan numéroté seront renommés) :`, from);
+  const to = answer?.trim();
+  if (!to || to === from) return;
+  const err = checkNewName(from, to, summaries.map((s) => s.name));
+  if (err) return setMessage(err, true);
+  // enregistrer d'abord : le renommage porte sur les fichiers
+  await save();
+  if (c.session.dirty) return setMessage("Renommage annulé : la salle n'a pas pu être enregistrée avant.", true);
+  setMessage(`Renommage de « ${from} »…`);
+  try {
+    await project.writer.renameRoom(from, to);
+  } catch (e) {
+    return setMessage(`Renommage impossible : ${(e as Error).message}`, true);
+  }
+  setUrlRoom(to);
+  const p = await reopenProject();
+  if (p) await load(p);
+  setMessage(`« ${from} » renommée en « ${to} » (image, room.json et, s'ils existaient, CSV, image de contrôle, plan numéroté).`);
+}
+
+/** Met la salle ouverte à la corbeille (deleted/<salle>-<date>/), puis ouvre sa voisine. */
+async function deleteCurrent(): Promise<void> {
+  const c = current;
+  if (!c || !project?.writer || !reopenProject) return;
+  const name = c.name;
+  const ok = confirm(
+    `Supprimer la salle « ${name} » ?\n\n` +
+    "Ses fichiers (image, room.json, CSV, image de contrôle, plan numéroté) seront déplacés dans " +
+    `deleted/${name}-<date>/ du dossier de projet : rien n'est effacé, on peut les remettre à leur place.`);
+  if (!ok) return;
+  await save(); // la dernière version part à la corbeille
+  if (c.session.dirty) return setMessage("Suppression annulée : la salle n'a pas pu être enregistrée avant.", true);
+  const i = summaries.findIndex((s) => s.name === name);
+  const next = summaries[i + 1] ?? summaries[i - 1];
+  let trash: string;
+  try {
+    trash = await project.writer.deleteRoom(name);
+  } catch (e) {
+    return setMessage(`Suppression impossible : ${(e as Error).message}`, true);
+  }
+  if (next) setUrlRoom(next.name);
+  else clearUrlRoom();
+  const p = await reopenProject();
+  if (p) await load(p);
+  setMessage(`« ${name} » supprimée : ses fichiers sont dans ${trash}/ (pour la récupérer, remettez-les dans leurs dossiers).`);
 }
 
 // ------------------------------------------------------------------------------------------------------ commandes
@@ -349,6 +472,10 @@ $("undo").addEventListener("click", () => current?.session.undo());
 $("redo").addEventListener("click", () => current?.session.redo());
 $("prev-room").addEventListener("click", () => void gotoNeighbor(-1));
 $("next-room").addEventListener("click", () => void gotoNeighbor(1));
+$<HTMLInputElement>("show-order").addEventListener("change", (e) => {
+  viewer.showOrder = (e.target as HTMLInputElement).checked;
+  viewer.invalidate();
+});
 $<HTMLInputElement>("show-labels").addEventListener("change", (e) => {
   viewer.showLabels = (e.target as HTMLInputElement).checked;
   viewer.invalidate();
@@ -357,15 +484,20 @@ $("validate").addEventListener("click", () => apply((r) => setStatus(r, "done"))
 $("to-review").addEventListener("click", () => apply((r) => setStatus(r, "todo")));
 $("finish-order").addEventListener("click", () => tools.commitOrder());
 $("fill-between").addEventListener("click", () => tools.fillSelection());
+$("rename-room").addEventListener("click", () => void renameCurrent());
+$("delete-room").addEventListener("click", () => void deleteCurrent());
 $("save").addEventListener("click", () => void save());
 $("export-zip").addEventListener("click", () => void exportZip());
 
+for (const type of ["keydown", "keyup"] as const)
+  document.addEventListener(type, (e) => { if (e.key === "Shift") tools.setShift(type === "keydown"); });
 document.addEventListener("keydown", (e) => {
   const t = e.target as HTMLElement;
   if (t instanceof HTMLInputElement && t.type !== "checkbox" || t instanceof HTMLSelectElement || t instanceof HTMLTextAreaElement) return;
   const mod = e.ctrlKey || e.metaKey;
   const k = e.key.toLowerCase();
   if (!mod && !e.altKey && tools.handleKey(e)) { e.preventDefault(); return; }
+  if (arrange.handleKey(e)) { e.preventDefault(); return; }
   if (mod && k === "z") { e.shiftKey ? current?.session.redo() : current?.session.undo(); }
   else if (mod && k === "y") current?.session.redo();
   else if (mod && k === "a") tools.selectAll();
@@ -378,6 +510,7 @@ document.addEventListener("keydown", (e) => {
   else if (k === "l") tools.setTool("line");
   else if (k === "o") tools.setTool("order");
   else if (k === "h") tools.setTool("pan");
+  else if (k === "t") tools.setTool("transform");
   else if (k === "i") tools.fillSelection();
   else if (k === "pageup") void gotoNeighbor(-1);
   else if (k === "pagedown") void gotoNeighbor(1);
@@ -386,6 +519,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 window.addEventListener("beforeunload", (e) => {
+  commitComment();
   if (hasUnsaved()) {
     e.preventDefault();
     e.returnValue = "";
@@ -397,6 +531,7 @@ window.addEventListener("beforeunload", (e) => {
 /** Fichiers modifiés sur le disque : enregistre la salle en cours puis recharge (la salle est rouverte grâce à l'URL). */
 async function reloadAfterExternalChange(): Promise<boolean> {
   if (orderInProgress) return false; // on attend que la saisie de l'ordre soit terminée
+  commitComment();
   window.clearTimeout(autosaveTimer);
   await save();
   if (hasUnsaved()) {
@@ -411,6 +546,7 @@ if (document.querySelector('meta[name="room-seat-mapper-server"]'))
   void openServerProject()
     .then(async (p) => {
       if (!p) return;
+      reopenProject = () => openServerProject();
       await load(p);
       watchServerChanges(reloadAfterExternalChange);
     })

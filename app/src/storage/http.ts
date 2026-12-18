@@ -21,6 +21,23 @@ export function makeHttpWriter(base = ""): ProjectWriter {
       await put(url("coords", `${name}.csv`), csv);
       await put(url("check", `${name}.jpg`), check);
     },
+    async renameRoom(from, to) {
+      const res = await fetch(`${base}/api/rename`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to }),
+      });
+      if (!res.ok) throw new Error((await res.text()).slice(0, 300) || `renommage refusé (${res.status})`);
+    },
+    async deleteRoom(name) {
+      const res = await fetch(`${base}/api/delete`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      if (!res.ok) throw new Error((await res.text()).slice(0, 300) || `suppression refusée (${res.status})`);
+      return ((await res.json()) as { trash: string }).trash;
+    },
   };
 }
 

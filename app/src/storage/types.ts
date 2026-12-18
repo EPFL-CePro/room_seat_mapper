@@ -18,6 +18,10 @@ export interface ProjectWriter {
   writeRoom(name: string, json: string): Promise<void>;
   /** coords/<name>.csv et check/<name>.jpg, toujours écrits ensemble. */
   writeOutputs(name: string, csv: string, check: Blob): Promise<void>;
+  /** Renomme tous les fichiers de la salle (image, room.json, coords, check, numbered). Tout ou rien. */
+  renameRoom(from: string, to: string): Promise<void>;
+  /** Met la salle à la corbeille : ses fichiers vont dans deleted/<salle>-<date>/ (rien n'est effacé). Renvoie ce dossier. */
+  deleteRoom(name: string): Promise<string>;
 }
 
 /** Projet ouvert. `writer` est null quand le navigateur n'écrit pas dans le dossier (Firefox) : export en zip. */

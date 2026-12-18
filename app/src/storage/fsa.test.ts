@@ -39,6 +39,9 @@ class MemDir implements DirHandleLike {
   async *entries(): AsyncIterable<[string, MemFile | MemDir]> {
     yield* this.children.entries();
   }
+  async removeEntry(name: string) {
+    if (!this.children.delete(name)) throw Object.assign(new Error("absent"), { name: "NotFoundError" });
+  }
 }
 
 const text = async (d: MemDir, sub: string, name: string) => ((d.children.get(sub) as MemDir).children.get(name) as MemFile).content.text();
@@ -72,5 +75,90 @@ describe("dossier de projet (File System Access)", () => {
     // réécriture : remplace, ne concatène pas
     await wr.writeRoom("A", "{}");
     expect(await text(root, "rooms", "A.room.json")).toBe("{}");
+  });
+});
+
+describe("renommage dans le dossier", () => {
+  async function put(root: MemDir, sub: string, name: string, data: string) {
+    const d = await root.getDirectoryHandle(sub, { create: true });
+    const w = await (await d.getFileHandle(name, { create: true })).createWritable();
+    await w.write(data);
+    await w.close();
+  }
+  const names = (root: MemDir, sub: string) => [...((root.children.get(sub) as MemDir | undefined)?.children.keys() ?? [])].sort();
+  async function project() {
+    const root = new MemDir();
+    await put(root, "images", "A.webp", "IMG");
+    await put(root, "images", "B.jpg", "IMG-B");
+    await put(root, "rooms", "A.room.json", JSON.stringify({ ...newRoom("A", "A.webp", 10, 10), comment: "garder" }));
+    await put(root, "coords", "A.csv", "x,y,label\n");
+    await put(root, "check", "A.jpg", "CHK");
+    await put(root, "numbered", "A_numbered.jpg", "NUM");
+    return root;
+  }
+
+  it("tous les fichiers changent de nom ; room.json mis à jour", async () => {
+    const root = await project();
+    await makeWriter(root).renameRoom("A", "CE_1_6");
+    expect(names(root, "images")).toEqual(["B.jpg", "CE_1_6.webp"]);
+    expect(names(root, "rooms")).toEqual(["CE_1_6.room.json"]);
+    expect(names(root, "coords")).toEqual(["CE_1_6.csv"]);
+    expect(names(root, "check")).toEqual(["CE_1_6.jpg"]);
+    expect(names(root, "numbered")).toEqual(["CE_1_6_numbered.jpg"]);
+    const room = JSON.parse(await text(root, "rooms", "CE_1_6.room.json"));
+    expect([room.id, room.image.file, room.comment]).toEqual(["CE_1_6", "CE_1_6.webp", "garder"]);
+    expect(await text(root, "images", "CE_1_6.webp")).toBe("IMG");
+  });
+
+  it("refus sans rien toucher : nom pris (même d'une autre extension), casse seule, salle absente", async () => {
+    const root = await project();
+    const before = JSON.stringify(["images", "rooms", "coords", "check", "numbered"].map((s) => names(root, s)));
+    await expect(makeWriter(root).renameRoom("A", "B")).rejects.toThrow(/existe déjà/);
+    await expect(makeWriter(root).renameRoom("A", "a")).rejects.toThrow(/majuscules/);
+    await expect(makeWriter(root).renameRoom("NOPE", "Z")).rejects.toThrow(/introuvable/);
+    await put(root, "check", "Z.jpg", "occupé");
+    await expect(makeWriter(root).renameRoom("A", "Z")).rejects.toThrow(/check\/Z.jpg/);
+    (root.children.get("check") as MemDir).children.delete("Z.jpg");
+    expect(JSON.stringify(["images", "rooms", "coords", "check", "numbered"].map((s) => names(root, s)))).toBe(before);
+  });
+
+  it("échec d'une copie : les copies sont retirées, les originaux restent", async () => {
+    const root = await project();
+    const coords = root.children.get("coords") as MemDir;
+    const real = coords.getFileHandle.bind(coords);
+    coords.getFileHandle = async (name, o) => {
+      if (name === "Z.csv" && o?.create) throw new Error("disque plein");
+      return real(name, o);
+    };
+    await expect(makeWriter(root).renameRoom("A", "Z")).rejects.toThrow(/rien n'a changé/);
+    expect(names(root, "images")).toEqual(["A.webp", "B.jpg"]);
+    expect(names(root, "rooms")).toEqual(["A.room.json"]);
+    expect(names(root, "coords")).toEqual(["A.csv"]);
+  });
+});
+
+describe("suppression (corbeille) dans le dossier", () => {
+  async function put(root: MemDir, sub: string, name: string, data: string) {
+    const d = await root.getDirectoryHandle(sub, { create: true });
+    const w = await (await d.getFileHandle(name, { create: true })).createWritable();
+    await w.write(data);
+    await w.close();
+  }
+  const names = (d: MemDir | undefined) => [...(d?.children.keys() ?? [])].sort();
+  it("les fichiers vont dans deleted/<salle>-<date>/, avec leurs sous-dossiers ; les autres salles restent", async () => {
+    const root = new MemDir();
+    await put(root, "images", "A.jpg", "IMG");
+    await put(root, "images", "B.jpg", "IMG-B");
+    await put(root, "rooms", "A.room.json", "{}");
+    await put(root, "coords", "A.csv", "x,y,label\n");
+    await put(root, "check", "A.jpg", "CHK");
+    const trash = await makeWriter(root).deleteRoom("A");
+    expect(trash).toMatch(/^deleted\/A-\d{8}-\d{6}$/);
+    expect(names(root.children.get("images") as MemDir)).toEqual(["B.jpg"]);
+    expect(names(root.children.get("rooms") as MemDir)).toEqual([]);
+    const folder = (root.children.get("deleted") as MemDir).children.get(trash.split("/")[1]!) as MemDir;
+    expect(names(folder)).toEqual(["check", "coords", "images", "rooms"]);
+    expect(await text(folder, "images", "A.jpg")).toBe("IMG");
+    await expect(makeWriter(root).deleteRoom("A")).rejects.toThrow(/introuvable/);
   });
 });

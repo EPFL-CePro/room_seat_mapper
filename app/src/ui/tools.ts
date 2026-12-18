@@ -1,15 +1,18 @@
 // Outils d'édition : sélection/déplacement, ajout, main. Branchés sur la visionneuse (`Interceptor`)
 // et sur la session d'édition ; toute la logique de modification est dans model/edit.ts (pur).
 import { EditorSession } from "../editor/session";
+import { cursorFor, frameOf, hitHandle, moveBy, rotateBy, scaleBy, type Frame, type Handle, type Map2 } from "../geometry/frame";
 import { nearestPoint, normRect, pointsInRect } from "../geometry/hit";
+import { imageToScreen } from "../geometry/view";
+import { transformSelection } from "../model/arrange";
 import {
   addPoint, applyClickOrder, deletePoints, fillBetween, gapAt, insertPoints, movePoints, renumber, setNumbering,
-  startFromLine, type OrderStep,
+  startFromLine, typicalSpacing, type OrderStep,
 } from "../model/edit";
 import type { Room } from "../model/room";
 import { Viewer, type Interceptor, type PointerInfo } from "./viewer";
 
-export type Tool = "select" | "add" | "line" | "order" | "pan";
+export type Tool = "select" | "add" | "line" | "order" | "pan" | "transform";
 
 const SIDE_FR = { top: "en haut", bottom: "en bas", left: "à gauche", right: "à droite", inner: "au centre", outer: "au bord" } as const;
 const MIN_LINE_PX = 25;
@@ -26,12 +29,17 @@ const CLICK_SLOP = 3; // px écran avant qu'un clic devienne un glisser
 type Gesture =
   | { kind: "move"; base: Room; ids: ReadonlySet<string>; start: PointerInfo; moved: boolean }
   | { kind: "marquee"; start: PointerInfo; initial: ReadonlySet<string> }
-  | { kind: "line"; start: PointerInfo };
+  | { kind: "line"; start: PointerInfo }
+  | { kind: "xform"; handle: Handle; base: Room; ids: ReadonlySet<string>; frame0: Frame; frame: Frame; key: string; start: PointerInfo; moved: boolean };
 
 export class Tools implements Interceptor {
   private _tool: Tool = "select";
   private gesture: Gesture | null = null;
+  /** Dernière position pendant un glisser de places (pour réappliquer quand Maj change sans bouger la souris). */
+  private lastMove: PointerInfo | null = null;
   private order: OrderStep[] = [];
+  /** Cadre de l'outil « Transformer » : gardé tant que la sélection et la salle n'ont pas changé (garde l'angle). */
+  private frame: { f: Frame; room: Room; key: string } | null = null;
 
   constructor(private viewer: Viewer, private getSession: () => EditorSession | null, private hooks: ToolsHooks) {
     viewer.interceptor = this;
@@ -50,7 +58,8 @@ export class Tools implements Interceptor {
     this.cancel();
     this._tool = t;
     this.viewer.forcePan = t === "pan";
-    this.viewer.invalidate();
+    this.viewer.setCursor("");
+    this.refreshFrame();
     this.hooks.onTool(t);
   }
 
@@ -99,6 +108,17 @@ export class Tools implements Interceptor {
       return true;
     }
 
+    // outil Transformer : poignées du cadre ; ailleurs, il sélectionne comme l'outil Sélection
+    if (this._tool === "transform") {
+      const f = this.currentFrame(s);
+      const handle = f ? hitHandle(f, p.sx, p.sy, (x, y) => imageToScreen(view, x, y)) : null;
+      if (f && handle) {
+        s.beginDrag();
+        this.gesture = { kind: "xform", handle, base: s.room, ids: new Set(s.selection), frame0: f, frame: f, key: this.frame!.key, start: p, moved: false };
+        return true;
+      }
+    }
+
     // outil Sélection
     const hit = nearestPoint(view, room.points, p.sx, p.sy, HIT_RADIUS);
     if (hit) {
@@ -124,10 +144,51 @@ export class Tools implements Interceptor {
     const s = this.getSession();
     if (!g || !s) return;
     const slop = Math.hypot(p.sx - g.start.sx, p.sy - g.start.sy) > CLICK_SLOP;
+    if (g.kind === "xform") {
+      if (!g.moved && !slop) return;
+      g.moved = true;
+      this.lastMove = p;
+      let r: { map: Map2; frame: Frame };
+      let msg: string;
+      const f0 = g.frame0;
+      if (g.handle === "inside") {
+        let dx = p.x - g.start.x;
+        let dy = p.y - g.start.y;
+        if (p.shiftKey) { if (Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0; }
+        r = moveBy(f0, dx, dy);
+        msg = `Déplacement : ${Math.round(dx)} × ${Math.round(dy)} px.`;
+      } else if (g.handle === "rotate") {
+        const q = rotateBy(f0, [g.start.x, g.start.y], [p.x, p.y], p.shiftKey ? 15 : 0);
+        r = q;
+        msg = `Rotation : ${q.deg.toFixed(1).replace(".", ",")}°${p.shiftKey ? " (pas de 15°)" : " — Maj : pas de 15°"}.`;
+      } else {
+        const q = scaleBy(f0, g.handle, p.x, p.y, { uniform: p.shiftKey, fromCenter: p.altKey });
+        r = q;
+        const pct = (v: number) => `${Math.round(v * 100)} %`;
+        const both = /^(nw|ne|se|sw)$/.test(g.handle);
+        msg = `Taille : ${both ? `${pct(q.sx)} × ${pct(q.sy)}` : pct(g.handle === "n" || g.handle === "s" ? q.sy : q.sx)}` +
+          (both ? " — Maj : proportions" : "") + " — Alt : depuis le centre.";
+      }
+      g.frame = r.frame;
+      s.dragTo((b) => transformSelection(b, g.ids, r.map), g.base);
+      this.frame = { f: r.frame, room: s.room, key: g.key };
+      this.viewer.transformFrame = r.frame;
+      this.viewer.invalidate();
+      this.hooks.onMessage(msg);
+      return;
+    }
     if (g.kind === "move") {
       if (!g.moved && !slop) return;
       g.moved = true;
-      s.dragTo((b) => movePoints(b, g.ids, p.x - g.start.x, p.y - g.start.y), g.base);
+      this.lastMove = p;
+      let dx = p.x - g.start.x;
+      let dy = p.y - g.start.y;
+      // Maj : déplacement bloqué sur l'axe dominant (horizontal ou vertical)
+      if (p.shiftKey) {
+        if (Math.abs(dx) >= Math.abs(dy)) dy = 0;
+        else dx = 0;
+      }
+      s.dragTo((b) => movePoints(b, g.ids, dx, dy), g.base);
     } else if (g.kind === "line") {
       this.viewer.guide = { x0: g.start.sx, y0: g.start.sy, x1: p.sx, y1: p.sy };
       this.viewer.invalidate();
@@ -140,7 +201,14 @@ export class Tools implements Interceptor {
     }
   }
 
+  /** Maj enfoncée ou relâchée pendant un glisser : bloque / débloque l'axe tout de suite. */
+  setShift(shift: boolean): void {
+    if ((this.gesture?.kind === "move" || this.gesture?.kind === "xform") && this.gesture.moved && this.lastMove && this.lastMove.shiftKey !== shift)
+      this.move({ ...this.lastMove, shiftKey: shift });
+  }
+
   up(_p: PointerInfo): void {
+    this.lastMove = null;
     const g = this.gesture;
     const s = this.getSession();
     this.gesture = null;
@@ -148,7 +216,44 @@ export class Tools implements Interceptor {
     this.viewer.guide = null;
     if (g && s && g.kind === "line") this.applyLine(s, g.start, _p);
     else if (g && s && g.kind !== "marquee") s.endDrag(true);
+    // le cadre garde sa forme (et son angle) après le geste
+    if (g && s && g.kind === "xform") this.frame = { f: g.frame, room: s.room, key: g.key };
+    this.refreshFrame();
+  }
+
+  /** Cadre de la sélection (≥ 2 places) ; recalculé droit quand la sélection ou la salle a changé autrement. */
+  private currentFrame(s: EditorSession): Frame | null {
+    if (this._tool !== "transform" || s.selection.size < 2) {
+      this.frame = null;
+      return null;
+    }
+    if (this.gesture?.kind === "xform") return this.gesture.frame;
+    const key = [...s.selection].sort().join(",");
+    if (!this.frame || this.frame.key !== key || this.frame.room !== s.room) {
+      const pts = s.room.points.filter((p) => s.selection.has(p.id));
+      if (pts.length < 2) return (this.frame = null);
+      const pad = Math.max(8, (typicalSpacing(s.room) ?? 40) * 0.35);
+      this.frame = { f: frameOf(pts, pad), room: s.room, key };
+    }
+    return this.frame.f;
+  }
+
+  /** Met à jour le cadre affiché (à appeler quand la salle ou la sélection change). */
+  refreshFrame(): void {
+    const s = this.getSession();
+    this.viewer.transformFrame = s ? this.currentFrame(s) : null;
     this.viewer.invalidate();
+  }
+
+  hover(p: PointerInfo): void {
+    if (this._tool !== "transform") return;
+    const s = this.getSession();
+    const view = this.viewer.currentView;
+    const f = s ? this.currentFrame(s) : null;
+    if (!f || !view) return this.viewer.setCursor("");
+    const toS = (x: number, y: number) => imageToScreen(view, x, y);
+    const h = hitHandle(f, p.sx, p.sy, toS);
+    this.viewer.setCursor(h ? cursorFor(f, h, toS) : "");
   }
 
   private applyLine(s: EditorSession, a: PointerInfo, b: PointerInfo): void {
@@ -168,12 +273,14 @@ export class Tools implements Interceptor {
   }
 
   cancel(): void {
+    this.lastMove = null;
     const g = this.gesture;
     this.gesture = null;
     this.viewer.marquee = null;
     this.viewer.guide = null;
     if (g && g.kind !== "marquee" && g.kind !== "line") this.getSession()?.endDrag(false);
-    this.viewer.invalidate();
+    if (g?.kind === "xform") this.frame = null;
+    this.refreshFrame();
   }
 
   // --- mode « cliquer dans l'ordre » ---

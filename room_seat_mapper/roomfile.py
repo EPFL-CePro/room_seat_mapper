@@ -85,6 +85,8 @@ def validate_room(data) -> list[str]:
         err.append(f"status : {data.get('status')!r} inconnu")
     if "note" in data and not isinstance(data["note"], str):
         err.append("note : chaîne requise")
+    if "comment" in data and not isinstance(data["comment"], str):
+        err.append("comment : chaîne requise")
 
     sm = data.get("seatModel")
     if not isinstance(sm, dict) or sm.get("kind") not in SEAT_KINDS:

@@ -42,6 +42,12 @@ def test_validation_reports_every_problem():
     assert len(errs) == 5, errs  # status, stride, x hors image, y hors image, label en double
 
 
+def test_comment_must_be_a_string():
+    room = new_room("T", "T.jpg", 10, 10)
+    assert validate_room({**room, "comment": "ok"}) == []
+    assert "comment : chaîne requise" in validate_room({**room, "comment": 3})
+
+
 def test_legacy_statuses_are_normalized():
     def status(v):
         return check_room({**new_room("X", "X.jpg", 10, 10), "status": v})["status"]

@@ -2,6 +2,7 @@
 // Zoom molette / pincement centré sur le curseur, déplacement par glisser (outil Main, Espace, bouton du milieu),
 // double-clic = ajuster. Les pastilles gardent une taille constante à l'écran. Les outils d'édition se branchent
 // par `interceptor` : s'il capture le clic, la visionneuse ne déplace pas la vue.
+import { corners, fromLocal, HANDLES, handleLocal, rotateHandleScreen, type Frame } from "../geometry/frame";
 import type { Rect } from "../geometry/hit";
 import type { Room } from "../model/room";
 import { fitView, imageToScreen, panBy, scaleLimits, screenToImage, zoomAt, type View } from "../geometry/view";
@@ -9,6 +10,8 @@ import { fitView, imageToScreen, panBy, scaleLimits, screenToImage, zoomAt, type
 export const MARKER_RADIUS = 11; // px CSS
 const PICK_COLOR = "#1f9d55";
 const KEY_PAN = 60;
+
+const TRANSFORM_COLOR = "#1e6edc";
 
 export interface PointerInfo {
   sx: number;
@@ -26,16 +29,22 @@ export interface Interceptor {
   down(p: PointerInfo): boolean;
   move(p: PointerInfo): void;
   up(p: PointerInfo): void;
+  /** Survol sans bouton enfoncé (curseur selon ce qui est sous le pointeur). */
+  hover?(p: PointerInfo): void;
   /** Un second doigt arrive : abandonner le geste en cours. */
   cancel(): void;
 }
 
 export class Viewer {
   showLabels = true;
+  /** Relie les places dans l'ordre des numéros (vérification de l'ordre). */
+  showOrder = false;
   selected: ReadonlySet<string> = new Set();
   marquee: Rect | null = null;
   /** Flèche de la ligne de départ en cours de tracé (pixels écran). */
   guide: { x0: number; y0: number; x1: number; y1: number } | null = null;
+  /** Cadre de l'outil « Transformer » (coordonnées image) ; dessiné avec ses poignées. */
+  transformFrame: Frame | null = null;
   /** Mode « cliquer dans l'ordre » : numéros provisoires des places déjà cliquées (les autres sont estompées). */
   labelOverride: ReadonlyMap<string, number> | null = null;
   /** Places à créer (mode « cliquer dans l'ordre »), en coordonnées image. */
@@ -175,6 +184,10 @@ export class Viewer {
 
   private onMove(e: PointerEvent): void {
     const prev = this.pointers.get(e.pointerId);
+    if (!prev && this.view && this.interceptor?.hover && this.pointers.size === 0) {
+      const p = this.pos(e);
+      this.interceptor.hover(this.info(e, p.x, p.y));
+    }
     if (!prev || !this.view || !this.bitmap) return;
     const cur = this.pos(e);
     if (this.captured === e.pointerId) {
@@ -206,6 +219,11 @@ export class Viewer {
     }
     this.pointers.delete(e.pointerId);
     if (this.pointers.size === 0) this.canvas.classList.remove("grabbing");
+  }
+
+  /** Curseur imposé par l'outil (vide = celui de la feuille de style). */
+  setCursor(c: string): void {
+    if (this.canvas.style.cursor !== c) this.canvas.style.cursor = c;
   }
 
   private onKey(e: KeyboardEvent): void {
@@ -279,6 +297,37 @@ export class Viewer {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const override = this.labelOverride;
+    if (this.showOrder && room.points.length > 1) {
+      const path = [...room.points].sort((a, b) => a.label - b.label);
+      ctx.beginPath();
+      path.forEach((p, i) => {
+        const [sx, sy] = imageToScreen(v, p.x, p.y);
+        if (i === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      });
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "rgba(30, 110, 220, 0.75)";
+      ctx.stroke();
+      // flèche au milieu de chaque segment : le sens de l'ordre
+      for (let i = 1; i < path.length; i++) {
+        const [x0, y0] = imageToScreen(v, path[i - 1]!.x, path[i - 1]!.y);
+        const [x1, y1] = imageToScreen(v, path[i]!.x, path[i]!.y);
+        const len = Math.hypot(x1 - x0, y1 - y0);
+        if (len < 3 * MARKER_RADIUS) continue;
+        const ux = (x1 - x0) / len;
+        const uy = (y1 - y0) / len;
+        const mx = (x0 + x1) / 2;
+        const my = (y0 + y1) / 2;
+        ctx.beginPath();
+        ctx.moveTo(mx + ux * 5, my + uy * 5);
+        ctx.lineTo(mx - ux * 4 - uy * 4, my - uy * 4 + ux * 4);
+        ctx.lineTo(mx - ux * 4 + uy * 4, my - uy * 4 - ux * 4);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(30, 110, 220, 0.9)";
+        ctx.fill();
+      }
+    }
     for (const p of room.points) {
       const [sx, sy] = imageToScreen(v, p.x, p.y);
       if (sx < -MARKER_RADIUS * 2 || sy < -MARKER_RADIUS * 2 || sx > w + MARKER_RADIUS * 2 || sy > h + MARKER_RADIUS * 2) continue;
@@ -324,6 +373,36 @@ export class Viewer {
     }
     const g = this.guide;
     if (g) this.drawArrow(g.x0, g.y0, g.x1, g.y1);
+    const tf = this.transformFrame;
+    if (tf) {
+      const toS = (x: number, y: number) => imageToScreen(v, x, y);
+      const poly = corners(tf).map(([x, y]) => toS(x, y));
+      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = TRANSFORM_COLOR;
+      ctx.beginPath();
+      poly.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const top = toS(...fromLocal(tf, 0, -tf.h / 2));
+      const rot = rotateHandleScreen(tf, toS);
+      ctx.beginPath();
+      ctx.moveTo(top[0], top[1]);
+      ctx.lineTo(rot[0], rot[1]);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(rot[0], rot[1], 6, 0, Math.PI * 2);
+      ctx.fillStyle = "#fff";
+      ctx.fill();
+      ctx.stroke();
+      for (const h of HANDLES) {
+        const [x, y] = toS(...fromLocal(tf, ...handleLocal(tf, h)));
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(x - 5, y - 5, 10, 10);
+        ctx.strokeRect(x - 5, y - 5, 10, 10);
+      }
+    }
     const m = this.marquee;
     if (m) {
       ctx.setLineDash([5, 4]);

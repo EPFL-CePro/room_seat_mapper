@@ -4,6 +4,16 @@
 import { checkRoom, RoomFileError, type Room } from "../model/room";
 import type { Project, RoomSummary } from "./types";
 
+const collator = new Intl.Collator("fr", { numeric: true, sensitivity: "base" });
+
+/**
+ * Ordre « naturel » des noms de salles : les nombres sont comparés comme des nombres (CM_1_2 avant CM_1_105),
+ * sans tenir compte des majuscules ; à égalité, ordre binaire pour rester déterministe.
+ */
+export function compareRoomNames(a: string, b: string): number {
+  return collator.compare(a, b) || (a < b ? -1 : a > b ? 1 : 0);
+}
+
 export interface PickedFile {
   /** Chemin relatif (webkitRelativePath) ou simple nom si la sélection est « à plat ». */
   path: string;
@@ -55,7 +65,7 @@ export async function openFiles(items: readonly PickedFile[]): Promise<Project> 
   const index = indexFiles(items);
   const rooms = new Map<string, Room>();
   const summaries: RoomSummary[] = [];
-  for (const name of [...index.keys()].sort()) {
+  for (const name of [...index.keys()].sort(compareRoomNames)) {
     const e = index.get(name)!;
     const s: RoomSummary = { name, status: "todo", points: 0, note: "", hasImage: !!e.image };
     if (e.room) {

@@ -32,6 +32,8 @@ export interface Room {
   image: { file: string; width: number; height: number };
   status: (typeof STATUSES)[number];
   note?: string;
+  /** Commentaire libre saisi dans l'application (jamais modifié par la détection). */
+  comment?: string;
   seatModel: { kind: (typeof SEAT_KINDS)[number]; stride: number };
   points: RoomPoint[];
   numbering: {
@@ -94,6 +96,7 @@ export function validateRoom(data: unknown): string[] {
   }
   if (!oneOf(STATUSES, data.status) && !(typeof data.status === "string" && LEGACY_STATUSES.has(data.status))) err.push(`status : ${JSON.stringify(data.status)} inconnu`);
   if ("note" in data && typeof data.note !== "string") err.push("note : chaîne requise");
+  if ("comment" in data && typeof data.comment !== "string") err.push("comment : chaîne requise");
 
   const sm = data.seatModel;
   if (!isObj(sm) || !oneOf(SEAT_KINDS, sm.kind)) err.push("seatModel.kind : table ou bench");

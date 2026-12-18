@@ -44,6 +44,14 @@ pdf2room.py: room plan PDF -> everything, in one go, no AI.
     --desc              go right-to-left (or bottom-to-top) along the first row/column
     --every-other-row   keep only the 1st, 3rd, 5th... row counted from the front
                         (exam spacing)
+    --around            number around the room, clockwise from the top-left corner
+                        (automatic when the seats face the middle from 3-4 sides,
+                        e.g. tables along the walls)
+    --anticlockwise     go round anticlockwise instead
+    --start-corner C    corner to start from: top-left (default), top-right,
+                        bottom-left, bottom-right. Seat 1 is the first seat met going
+                        round from that corner, e.g. --anticlockwise --start-corner
+                        top-right = right end of the top row, then to the left.
   e.g.  uv run scripts/pdf2room.py --start left --every-other-row ~/plans/CM_1_1.pdf
 
 How it works (all read from the PDF's vector drawing):
@@ -117,6 +125,26 @@ def shapes_of(drawings):
     return out
 
 
+HEADER_WORDS = re.compile(r"Mobilier|dépannage|depannage|Type de salle|Nbr\.? de places|Examens", re.I)
+
+
+def header_bottom(page, shapes):
+    """Bottom edge of the info boxes when they form a header across the top of the page
+    (and are not a side panel). None if there is no such header."""
+    pg = page.rect
+    spans = [pymupdf.Rect(sp["bbox"]) for b in page.get_text("dict")["blocks"]
+             for l in b.get("lines", []) for sp in l["spans"] if HEADER_WORDS.search(sp["text"])]
+    spans = [r for r in spans if r.y1 < 0.35 * pg.height]
+    if not spans:
+        return None
+    bottom = max(r.y1 for r in spans)
+    for q in shapes:                        # include the boxes drawn around that text
+        r = q.rect
+        if r.y1 < 0.35 * pg.height and r.width < 0.9 * pg.width and any(r.intersects(t) for t in spans):
+            bottom = max(bottom, r.y1)
+    return bottom
+
+
 def find_frame(page, shapes):
     """The plan's frame: the big rectangle whose top-left corner sits right under the
     "EPFL / DSE ..." title line. A border around the whole page is never the frame.
@@ -126,6 +154,11 @@ def find_frame(page, shapes):
            if q.rect.width * q.rect.height > 0.1 * pg.width * pg.height
            and not (q.rect.width > 0.95 * pg.width and q.rect.height > 0.95 * pg.height)]
     if not big:
+        header = header_bottom(page, shapes)
+        if header is not None:
+            # no frame (e.g. DII templates): the plan is everything below the header
+            # boxes (title, furniture count, support numbers)
+            return pymupdf.Rect(pg.x0, header + 4, pg.x1, pg.y1)
         return max((q.rect for q in shapes), key=lambda r: r.width * r.height)
     titles = [pymupdf.Rect(sp["bbox"]) for b in page.get_text("dict")["blocks"]
               for l in b.get("lines", []) for sp in l["spans"] if re.match(r"\s*EPFL\s*/", sp["text"])]
@@ -141,6 +174,8 @@ def find_crop(page, shapes, drawings=()):
     PDF has its text converted to outlines)."""
     frame = find_frame(page, shapes)
     clip = pymupdf.Rect(frame)
+    if frame.x0 <= page.rect.x0 + 1 and frame.x1 >= page.rect.x1 - 1:
+        return frame, clip                  # plan below a header: the title is in the header
     for d in drawings:                                # title drawn as outlines
         r = d["rect"]
         if (r.y1 <= frame.y0 + 1 and r.y0 >= frame.y0 - TITLE_GAP and r.height < TITLE_GAP
@@ -265,28 +300,76 @@ def find_boxes(img, clip, frame, exclude):
         return []
     areas = ndimage.sum(bg, lab, index=np.arange(1, n + 1))
     to_pt = lambda px, py: pymupdf.Point((px - MARGIN) / SCALE + clip.x0, (py - MARGIN) / SCALE + clip.y0)
-    cands = []
+    dark = ~bg
+    H_, W_ = dark.shape
+
+    def runs_on(x0, x1, y0, y1):
+        """Is there a line through this strip (dark over >= 80% of its length)?"""
+        x0, x1, y0, y1 = max(0, x0), min(W_, x1), max(0, y0), min(H_, y1)
+        if x1 <= x0 or y1 <= y0:
+            return False
+        win = dark[y0:y1, x0:x1]
+        prof = win.any(axis=1) if (y1 - y0) >= (x1 - x0) else win.any(axis=0)
+        return prof.mean() >= 0.8
+
+    def grid_cell(sl):
+        """Building grid squares: their edges carry on past the corners both
+        vertically and horizontally (a table's edges do so at most one way)."""
+        y0, y1, x0, x1 = sl[0].start, sl[0].stop, sl[1].start, sl[1].stop
+        ey, ex = int(1.0 * (y1 - y0)), int(1.0 * (x1 - x0))   # grid lines run far
+        vert = all(runs_on(x - 3, x + 3, a, b) for x in (x0 - 2, x1 + 1)
+                   for a, b in ((y0 - ey, y0 - 3), (y1 + 3, y1 + ey)))
+        horz = all(runs_on(a, b, y - 3, y + 3) for y in (y0 - 2, y1 + 1)
+                   for a, b in ((x0 - ex, x0 - 3), (x1 + 3, x1 + ex)))
+        return vert and horz
+
+    cands, loose = [], []
     for i, sl in enumerate(ndimage.find_objects(lab)):
         h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
         if not (5 * SCALE <= min(w, h) and max(w, h) <= 60 * SCALE):
             continue                                   # not desk-sized
-        if areas[i] / (w * h) < 0.85:
-            continue                                   # not a clean box
+        fill = areas[i] / (w * h)
+        if fill < 0.55:
+            continue                                   # not a box
+        if grid_cell(sl):
+            continue                                   # building grid, not furniture
         r = pymupdf.Rect(to_pt(sl[1].start, sl[0].start), to_pt(sl[1].stop, sl[0].stop))
         mid = pymupdf.Point((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2)
         if frame.contains(mid) and not any(e.contains(mid) for e in exclude):
-            cands.append(r)
+            # clean boxes decide the seat size; boxes crossed by another line (a door
+            # swing...) are only taken later if they have that size and a chair
+            (cands if fill >= 0.85 else loose).append(r)
     if not cands:
         return []
-    bucket = lambda r: (round(r.width * SCALE / 6), round(r.height * SCALE / 6))
-    counts = collections.Counter(bucket(r) for r in cands)
-    sizes = [k for k, v in counts.items() if v >= MIN_DESKS]
-    if not sizes:
+    # group by size (8% tolerance), whichever way round the box is turned
+    dims = lambda r: (max(r.width, r.height), min(r.width, r.height))
+    groups = []                                     # [(long, short), [rects]]
+    for r in sorted(cands, key=lambda r: -r.width * r.height):
+        L, S = dims(r)
+        for g in groups:
+            if abs(L - g[0][0]) < 0.08 * g[0][0] and abs(S - g[0][1]) < 0.08 * g[0][1]:
+                g[1].append(r); break
+        else:
+            groups.append([(L, S), [r]])
+    # seats: repeated box sizes with something (chairs) drawn next to most boxes;
+    # among the most numerous of those, the largest (a desk rather than its chairs).
+    # Building grid squares have nothing next to them, or are too few.
+    ok = [g for g in groups if len(g[1]) >= MIN_DESKS
+          and sum(1 for v in chair_ink(img, clip, g[1]) if v >= 0.04) >= 0.6 * len(g[1])]
+    if not ok:
         return []
-    best = max(sizes, key=lambda k: k[0] * k[1])
-    ref = [r for r in cands if bucket(r) == best]
-    mw, mh = np.median([r.width for r in ref]), np.median([r.height for r in ref])
-    return [r for r in cands if abs(r.width - mw) < 0.08 * mw and abs(r.height - mh) < 0.08 * mh]
+    most = max(len(g[1]) for g in ok)
+    ok = [g for g in ok if len(g[1]) >= 0.4 * most]
+    (L, S), seats = max(ok, key=lambda g: g[0][0] * g[0][1])
+    # boxes crossed by another line (a door swing, an enclosure edge...) come out as a
+    # rough box or slightly shallower: take them if they have a chair next to them
+    pool = [r for r in loose + cands if r not in seats]
+    same = [r for r in pool if abs(dims(r)[0] - L) < 0.08 * L and abs(dims(r)[1] - S) < 0.15 * S]
+    for r, ink in zip(same, chair_ink(img, clip, same)):
+        mid = pymupdf.Point((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2)
+        if ink >= 0.04 and not any(q.contains(mid) for q in seats):
+            seats.append(r)
+    return seats
 
 
 def find_symbols(drawings, frame, exclude, min_count=MIN_DESKS, max_size=60, pad=0.3):
@@ -506,6 +589,103 @@ def front_from_pixels(img, clip, seat_rects):
     return OPPOSITE[best] if n1 > 1.5 * max(n2, 1e-6) else None
 
 
+def chair_shapes(img, clip):
+    """Chairs drawn as small closed shapes (seat cushions): the most repeated small box
+    size on the plan. Returns their centres in PDF points (empty if none stand out)."""
+    from scipy import ndimage
+    bg = np.asarray(img.convert("L")) >= 160
+    lab, n = ndimage.label(bg)
+    if n == 0:
+        return np.zeros((0, 2))
+    areas = ndimage.sum(bg, lab, index=np.arange(1, n + 1))
+    small = []
+    for i, sl in enumerate(ndimage.find_objects(lab)):
+        h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+        if 3 * SCALE <= max(w, h) <= 12 * SCALE and min(w, h) >= 2 * SCALE and areas[i] / (w * h) >= 0.8:
+            small.append(((sl[1].start + sl[1].stop) / 2, (sl[0].start + sl[0].stop) / 2,
+                          round(max(w, h) / SCALE), round(min(w, h) / SCALE)))
+    if not small:
+        return np.zeros((0, 2))
+    size, cnt = collections.Counter((a[2], a[3]) for a in small).most_common(1)[0]
+    if cnt < MIN_DESKS:
+        return np.zeros((0, 2))
+    pts = [(a[0], a[1]) for a in small if abs(a[2] - size[0]) <= 1 and abs(a[3] - size[1]) <= 1]
+    return np.array([((x - MARGIN) / SCALE + clip.x0, (y - MARGIN) / SCALE + clip.y0) for x, y in pts])
+
+
+def has_chair(rects, chairs):
+    """For each rect: is a chair shape right next to it (within ~half its depth)?"""
+    out = []
+    for r in rects:
+        d = 0.6 * min(r.width, r.height)
+        if len(chairs) == 0:
+            out.append(False); continue
+        near = (chairs[:, 0] > r.x0 - d) & (chairs[:, 0] < r.x1 + d) & \
+               (chairs[:, 1] > r.y0 - d) & (chairs[:, 1] < r.y1 + d) & \
+               ~((chairs[:, 0] > r.x0) & (chairs[:, 0] < r.x1) & (chairs[:, 1] > r.y0) & (chairs[:, 1] < r.y1))
+        out.append(bool(near.any()))
+    return out
+
+
+def chair_sides_from_shapes(rects, chairs):
+    """For each rect, the side of the nearest chair shape right next to it, or None."""
+    out = []
+    for r in rects:
+        d = 0.6 * min(r.width, r.height)
+        cx, cy = (r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2
+        best, side = None, None
+        for x, y in chairs:
+            if not (r.x0 - d < x < r.x1 + d and r.y0 - d < y < r.y1 + d):
+                continue
+            if r.x0 < x < r.x1 and r.y0 < y < r.y1:
+                continue                                    # inside the table
+            gap = max(r.x0 - x, x - r.x1, r.y0 - y, y - r.y1)
+            if best is None or gap < best:
+                best = gap
+                if y <= r.y0: side = "top"
+                elif y >= r.y1: side = "bottom"
+                elif x <= r.x0: side = "left"
+                else: side = "right"
+        out.append(side)
+    return out
+
+
+def chair_ink(img, clip, rects):
+    """For each box, the most ink found in a band just outside one of its sides."""
+    dark = np.asarray(img.convert("L")) < 160
+    px = lambda x, y: (int(round((x - clip.x0) * SCALE + MARGIN)), int(round((y - clip.y0) * SCALE + MARGIN)))
+    out = []
+    for r in rects:
+        x0, y0 = px(r.x0, r.y0); x1, y1 = px(r.x1, r.y1)
+        b = int(0.6 * min(x1 - x0, y1 - y0)); gap = 4
+        best = 0.0
+        for a0, b0, a1, b1 in ((x0 - gap - b, y0, x0 - gap, y1), (x1 + gap, y0, x1 + gap + b, y1),
+                               (x0, y0 - gap - b, x1, y0 - gap), (x0, y1 + gap, x1, y1 + gap + b)):
+            win = dark[max(0, b0):max(0, b1), max(0, a0):max(0, a1)]
+            if win.size:
+                best = max(best, float(win.mean()))
+        out.append(best)
+    return out
+
+
+_CHAIRS = {}
+
+
+def chair_sides_best(img, clip, seat_rects):
+    """For each seat, the side its chair is on, or None when unclear. Uses the chair
+    shapes when the plan draws chairs as small closed shapes; otherwise the side with
+    the most ink just outside the outline. (Used to spot the teacher's desk.)"""
+    key = id(img)
+    if key not in _CHAIRS:
+        _CHAIRS[key] = chair_shapes(img, clip)
+    chairs = _CHAIRS[key]
+    if len(chairs) >= MIN_DESKS:
+        sides = chair_sides_from_shapes(seat_rects, chairs)
+        if sum(1 for x in sides if x) >= 0.6 * len(seat_rects):
+            return sides
+    return chair_sides(img, clip, seat_rects)
+
+
 def chair_sides(img, clip, seat_rects):
     """For each seat, the side its chair(s) are on (most ink just outside the outline
     on the rendered image), or None when unclear."""
@@ -556,6 +736,20 @@ def keep_every_other_row(P, front, tol):
         rows = rows[::-1]
     keep = sorted(j for i, g in enumerate(rows) if i % 2 == 0 for j in g)
     return keep
+
+
+def number_around(P, corner="top-left", anticlockwise=False):
+    """Around the room's centre, starting at a corner of the seating area: seat 1 is
+    the first seat met when sweeping from that corner in the chosen direction
+    (clockwise from top-left = left end of the top row, then along the top...)."""
+    c = P.mean(axis=0)
+    ang = np.arctan2(P[:, 1] - c[1], P[:, 0] - c[0])      # image y points down
+    lo, hi = P.min(axis=0), P.max(axis=0)
+    cx = lo[0] if "left" in corner else hi[0]
+    cy = lo[1] if "top" in corner else hi[1]
+    start = np.arctan2(cy - c[1], cx - c[0])
+    sweep = (start - ang) if anticlockwise else (ang - start)
+    return list(np.argsort(sweep % (2 * np.pi)))
 
 
 def number_seats(P, start, desc, tol):
@@ -796,6 +990,7 @@ def convert(pdf, opt, data):
     # ---- seats: labelled tables or fixed desks
     tables = find_tables(page, shapes, frame)
     seat_size, seats, others = None, [], tables
+    dropped = []                    # tables dropped for having no student chair
     if tables:
         seat_size, n_tab = collections.Counter(t["size"] for t in tables).most_common(1)[0]
     else:
@@ -803,6 +998,16 @@ def convert(pdf, opt, data):
     desks, dw, dd = find_desks(drawings, frame, [t["rect"] for t in tables])
     # fixed desks only in rooms with (almost) no labelled tables, i.e. lecture halls;
     # elsewhere the repeated shapes are just chairs
+    if n_tab < MIN_DESKS and len(desks) >= MIN_DESKS:
+        # real desks have a chair (seat) clearly on one side; repeated wall hatching does not
+        sides = chair_sides(img, clip, desks)
+        if sum(1 for x in sides if x) < 0.5 * len(desks):
+            desks = []
+    if n_tab < MIN_DESKS and len(desks) >= MIN_DESKS:
+        # boxes may describe the room better (e.g. wall hatching looks like desk rows)
+        boxes_alt = fill_grid_boxes(img, clip, frame, find_boxes(img, clip, frame, [t["rect"] for t in tables]))
+        if len(boxes_alt) > len(desks):
+            desks = []
     if n_tab < MIN_DESKS and len(desks) >= MIN_DESKS:
         kind = "desks"
         seats = [{"cx": (r.x0 + r.x1) / 2, "cy": (r.y0 + r.y1) / 2, "long": dw, "short": dd,
@@ -816,6 +1021,16 @@ def convert(pdf, opt, data):
         # last resort: desks drawn as plain boxes, found on the rendered image
         boxes = find_boxes(img, clip, frame, [t["rect"] for t in tables])
         boxes = fill_grid_boxes(img, clip, frame, boxes)
+        # a table with no chair next to it (equipment table, spare table) is not a seat
+        chairs = chair_shapes(img, clip)
+        flags = has_chair(boxes, chairs)
+        if len(chairs) and sum(flags) >= 0.8 * len(boxes):
+            dropped = [r for r, f in zip(boxes, flags) if not f]
+            boxes = [r for r, f in zip(boxes, flags) if f]      # chairs drawn as shapes
+        else:
+            inks = chair_ink(img, clip, boxes)                   # otherwise: ink next to it
+            typical = float(np.median(inks)) if inks else 0.0
+            boxes = [r for r, ink in zip(boxes, inks) if ink >= max(0.04, 0.5 * typical)]
         if len(boxes) >= MIN_DESKS:
             kind = "boxes"
             seats = [{"cx": (r.x0 + r.x1) / 2, "cy": (r.y0 + r.y1) / 2,
@@ -845,7 +1060,7 @@ def convert(pdf, opt, data):
     labelled_desk = bool(others)               # teacher's desk known from a size label
     front_px = None
     if kind in ("tables", "boxes", "desks"):
-        sides = chair_sides(img, clip, [t["rect"] for t in seats])
+        sides = chair_sides_best(img, clip, [t["rect"] for t in seats])
         known = [x for x in sides if x]
         if len(known) >= 3:
             side, n = collections.Counter(known).most_common(1)[0]
@@ -855,6 +1070,16 @@ def convert(pdf, opt, data):
                 if 0 < len(facing) <= 2 and not [t for t in others if t.get("size") != seat_size]:
                     others = [seats[i] for i in facing]
                     seats = [t for i, t in enumerate(seats) if i not in facing]
+                elif not facing and dropped and not others:
+                    # the teacher's chair may be drawn differently from the students'
+                    # (so its table was dropped as chairless): a dropped table with a
+                    # chair on the opposite side is the teacher's desk
+                    dsides = chair_sides(img, clip, dropped)
+                    tdesk = [r for r, x in zip(dropped, dsides) if x == OPPOSITE[side]]
+                    if 0 < len(tdesk) <= 2:
+                        others = [{"cx": (r.x0 + r.x1) / 2, "cy": (r.y0 + r.y1) / 2, "rect": r,
+                                   "long": max(r.width, r.height), "short": min(r.width, r.height)}
+                                  for r in tdesk]
 
     P = np.array([to_px(t["cx"], t["cy"]) for t in seats])
     desk = None
@@ -883,10 +1108,25 @@ def convert(pdf, opt, data):
         if front is None:
             front, front_src = "top", "default"
     found = len(P)
-    if opt.every_other_row:
+    # seats facing the middle from three or four sides (tables along the walls):
+    # number around the room instead of row by row
+    around = opt.around
+    if not around and not opt.start and not opt.front and kind in ("tables", "boxes", "desks"):
+        sides = [x for x in chair_sides(img, clip, [t["rect"] for t in seats]) if x]
+        if sides:
+            share = collections.Counter(sides)
+            around = (sum(1 for v in share.values() if v >= 0.15 * len(sides)) >= 3
+                      and max(share.values()) < 0.5 * len(sides))
+    if opt.every_other_row and around:
+        print(f"  note: --every-other-row ignored for a room numbered around its walls")
+    elif opt.every_other_row:
         P = P[keep_every_other_row(P, front, tol)]
     start = opt.start or front
-    order, axis, P = number_seats(P, start, opt.desc, tol)
+    if around:
+        order, axis = number_around(P, opt.start_corner, opt.anticlockwise), "around"
+        front_src += ", seats along the walls"
+    else:
+        order, axis, P = number_seats(P, start, opt.desc, tol)
 
     r05 = lambda v: round(float(v) * 2) / 2
     points = [{"id": f"p{n}", "x": r05(P[k, 0]), "y": r05(P[k, 1]), "label": n, "source": "auto"}
@@ -899,7 +1139,7 @@ def convert(pdf, opt, data):
         "status": "todo", "note": "",
         "seatModel": {"kind": "table", "stride": 1},
         "points": points,
-        "numbering": {"mode": "snake", "start": start, "axis": axis,
+        "numbering": {"mode": "snake", "start": start, "axis": "rows" if axis == "around" else axis,
                       "direction": "desc" if opt.desc else "asc",
                       "rows": "straight", "center": None},
         "zones": [],
@@ -928,7 +1168,10 @@ def convert(pdf, opt, data):
     kept = f", {len(points)} kept (every other row)" if opt.every_other_row else ""
     outside = sum(1 for p in points if not (0 <= p["x"] < W and 0 <= p["y"] < H))
     print(f"{pdf.name}: {what}{check}{kept}, teacher desk {'found' if desk_xy else 'not found'}, "
-          f"front {front} ({front_src}), numbered {axis} from {start}, image {W}x{H}"
+          f"front {front} ({front_src}), numbered "
+          + (f"around the room, {'anticlockwise' if opt.anticlockwise else 'clockwise'} from "
+             f"{opt.start_corner.replace('-', ' ')}" if axis == "around" else f"{axis} from {start}")
+          + f", image {W}x{H}"
           + (f"  WARNING: {outside} points outside the image" if outside else ""))
 
 
@@ -943,6 +1186,10 @@ if __name__ == "__main__":
     ap.add_argument("--start", choices=["top", "bottom", "left", "right"])
     ap.add_argument("--desc", action="store_true")
     ap.add_argument("--every-other-row", action="store_true")
+    ap.add_argument("--around", action="store_true")
+    ap.add_argument("--anticlockwise", action="store_true")
+    ap.add_argument("--start-corner", default="top-left",
+                    choices=["top-left", "top-right", "bottom-left", "bottom-right"])
     opt = ap.parse_intermixed_args()
     if opt.source and len(opt.pdfs) != 1:
         ap.error("--from works with exactly one plan PDF")

@@ -6,11 +6,11 @@ import type { Room, RoomPoint, XY } from "./room";
 
 export type NumberingPatch = Partial<Pick<Room["numbering"], "mode" | "start" | "direction" | "rows" | "center">>;
 
-function afterPointEdit(room: Room): Room {
+export function afterPointEdit(room: Room): Room {
   return room.status === "done" ? { ...room, status: "todo" } : room;
 }
 
-const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+export const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /** Relabellise 1..N en conservant l'ordre des labels actuels. */
 function compact(points: RoomPoint[]): RoomPoint[] {
@@ -263,4 +263,12 @@ export function rescaleRoom(room: Room, width: number, height: number): Room {
     numbering: { ...room.numbering, center: room.numbering.center ? xy(room.numbering.center) : null },
     ...(room.zones ? { zones: room.zones.map((z) => ({ ...z, polygon: z.polygon.map(xy) })) } : {}),
   };
+}
+
+/** Commentaire libre de la salle ; vide = champ retiré du fichier. Ne change ni les places ni le statut. */
+export function setComment(room: Room, text: string): Room {
+  const comment = text.replace(/\s+$/, "");
+  if ((room.comment ?? "") === comment) return room;
+  const { comment: _old, ...rest } = room;
+  return comment ? { ...rest, comment } : rest;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newRoom } from "../model/room";
-import { indexFiles, openFiles, type PickedFile } from "./files";
+import { compareRoomNames, indexFiles, openFiles, type PickedFile } from "./files";
 
 const f = (path: string, content = ""): PickedFile => ({ path, file: new Blob([content]) });
 const roomJson = (id: string, status = "auto", n = 0) => {
@@ -61,5 +61,17 @@ describe("openFiles", () => {
   it("salle avec room.json mais sans image", async () => {
     const p = await openFiles([f("rooms/A.room.json", roomJson("A"))]);
     expect(p.summaries[0]?.hasImage).toBe(false);
+  });
+});
+
+describe("ordre des salles", () => {
+  it("naturel : les nombres comme des nombres, sans tenir compte des majuscules", () => {
+    const names = ["CM_1_105", "CM_1_2", "CM_1_1", "cm_1_3", "CM_1_221", "CM_1_120", "CE_1_6", "CO_02", "CM_0_13", "AAC_014", "BS_170", "CM_1_5"];
+    expect([...names].sort(compareRoomNames)).toEqual(
+      ["AAC_014", "BS_170", "CE_1_6", "CM_0_13", "CM_1_1", "CM_1_2", "cm_1_3", "CM_1_5", "CM_1_105", "CM_1_120", "CM_1_221", "CO_02"]);
+  });
+  it("openFiles range les salles dans cet ordre", async () => {
+    const p = await openFiles(["CM_1_105", "CM_1_2", "CM_1_1"].map((n) => f(`images/${n}.jpg`)));
+    expect(p.summaries.map((s) => s.name)).toEqual(["CM_1_1", "CM_1_2", "CM_1_105"]);
   });
 });

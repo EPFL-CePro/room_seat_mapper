@@ -40,6 +40,7 @@ Source de vérité d'une salle. Un fichier par salle dans `rooms/` (§8).
   "image": { "file": "AAC_014.jpg", "width": 2202, "height": 2373 },
   "status": "todo",                 // todo | done (anciens statuts lus : validated → done, les autres → todo)
   "note": "",                       // texte libre (ex. raison d'un skip)
+  "comment": "…",                   // facultatif : commentaire saisi dans l'application, conservé par la détection
   "seatModel": { "kind": "table", "stride": 1 },              // table (1 point par table) | bench (places le long d'une table fixe) ; stride = 1 place sur N retenue, en partant de la 1re place de chaque table (amphis `CE_1_1` : 2)
   "points": [
     { "id": "p1", "x": 1466, "y": 797, "label": 1, "source": "auto" }   // source: auto | manual
