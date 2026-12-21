@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installe (au premier lancement) puis démarre Room Seat Mapper : ./start.sh [--no-open]
-#   1. vérifie Python (>= 3.11) et, si l'application doit être construite, Node (>= 20.19)
+#   1. vérifie Python (>= 3.11) et, si l'application doit être construite, Node (>= 20.19) et pnpm
 #   2. crée l'environnement Python (.venv) et installe les dépendances
 #   3. prépare data/ (copie les plans de prototype/map si data/images est vide)
 #   4. lance la détection automatique si data/rooms est vide (ne touche jamais aux salles existantes)
@@ -66,20 +66,34 @@ stale() {
   [ -n "$(find app/src app/index.html app/package.json -newer app/dist/index.html -print -quit)" ]
 }
 if stale; then
-  # Node n'est nécessaire que pour construire l'application (absent si app/dist est déjà fourni).
+  # Node et pnpm ne sont nécessaires que pour construire l'application (absents si app/dist est déjà fourni).
   if ! command -v node >/dev/null && [ -s "$HOME/.nvm/nvm.sh" ]; then
     # shellcheck disable=SC1091
     . "$HOME/.nvm/nvm.sh"; nvm install >/dev/null || true
   fi
-  command -v node >/dev/null && command -v npm >/dev/null || fail "Node.js est introuvable (il sert à construire l'application).
+  command -v node >/dev/null || fail "Node.js est introuvable (il sert à construire l'application).
   Installation conseillée : https://github.com/nvm-sh/nvm puis « nvm install » dans ce dossier,
-  ou : sudo apt install nodejs npm (version 20.19 ou plus récente requise)."
+  ou : sudo apt install nodejs (version 20.19 ou plus récente requise)."
   node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit((a===20&&b>=19)||a>=22 ? 0 : 1)' \
     || fail "Node $(node --version) est trop ancien : version 20.19 ou plus récente requise (« nvm install » dans ce dossier)."
-  echo "Construction de l'application…"
+
+  # pnpm : celui du système, sinon celui fourni avec Node par corepack (sans rien installer globalement)
+  if command -v pnpm >/dev/null; then
+    PNPM=(pnpm)
+  elif command -v corepack >/dev/null; then
+    PNPM=(corepack pnpm)
+    export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+  else
+    fail "pnpm est introuvable (il sert à construire l'application).
+  Installation : corepack enable pnpm   (fourni avec Node)
+  ou : https://pnpm.io/installation"
+  fi
+  "${PNPM[@]}" --version >/dev/null 2>&1 || fail "pnpm ne démarre pas (« ${PNPM[*]} --version » pour voir le détail)."
+
+  echo "Construction de l'application (pnpm $("${PNPM[@]}" --version))…"
   (cd app
-   [ -d node_modules ] || { npm ci --no-audit --no-fund >/dev/null 2>&1 || npm install --no-audit --no-fund >/dev/null; }
-   npx --no-install vite build >/dev/null) || fail "la construction de l'application a échoué (relancer avec « cd app && npm install && npx vite build » pour voir le détail)."
+   [ -d node_modules ] || { "${PNPM[@]}" install --frozen-lockfile >/dev/null 2>&1 || "${PNPM[@]}" install >/dev/null; }
+   "${PNPM[@]}" exec vite build >/dev/null) || fail "la construction de l'application a échoué (relancer avec « cd app && ${PNPM[*]} install && ${PNPM[*]} exec vite build » pour voir le détail)."
 else
   echo "app/dist est à jour."
 fi
