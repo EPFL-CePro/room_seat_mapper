@@ -2,12 +2,12 @@
   "version": 1,
   "id": "GR_B3_30",
   "image": {
-    "file": "GR_B3_30.jpg",
-    "width": 709,
-    "height": 789
+    "file": "GR_B3_30.webp",
+    "width": 2136,
+    "height": 2325
   },
   "status": "done",
-  "note": "tables coupées par la grille du plan",
+  "note": "",
   "seatModel": {
     "kind": "table",
     "stride": 1
@@ -15,297 +15,297 @@
   "points": [
     {
       "id": "p1",
-      "x": 247,
-      "y": 296,
+      "x": 543,
+      "y": 1673.0492605170925,
       "label": 1,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p2",
-      "x": 247,
-      "y": 346,
+      "x": 543,
+      "y": 1490.5492605170925,
       "label": 2,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p3",
-      "x": 247,
-      "y": 394,
+      "x": 543,
+      "y": 1308.0492605170925,
       "label": 3,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p4",
-      "x": 247,
-      "y": 440,
+      "x": 543,
+      "y": 1125.5492605170925,
       "label": 4,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p5",
-      "x": 247,
-      "y": 488,
+      "x": 543,
+      "y": 943.0492605170925,
       "label": 5,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p6",
-      "x": 247,
-      "y": 534,
+      "x": 543,
+      "y": 760.5492605170925,
       "label": 6,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p7",
-      "x": 304,
-      "y": 534,
+      "x": 756,
+      "y": 760.5492605170925,
       "label": 7,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p8",
-      "x": 304,
-      "y": 488,
+      "x": 756,
+      "y": 943.0492605170925,
       "label": 8,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p9",
-      "x": 304,
-      "y": 440,
+      "x": 756,
+      "y": 1125.5492605170925,
       "label": 9,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p10",
-      "x": 304,
-      "y": 394,
+      "x": 756,
+      "y": 1308.0492605170925,
       "label": 10,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p11",
-      "x": 304,
-      "y": 346,
+      "x": 756,
+      "y": 1490.5492605170925,
       "label": 11,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p12",
-      "x": 304,
-      "y": 296,
+      "x": 756,
+      "y": 1673.0492605170925,
       "label": 12,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p13",
-      "x": 361,
-      "y": 296,
+      "x": 969,
+      "y": 1673.0492605170925,
       "label": 13,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p14",
-      "x": 361,
-      "y": 346,
+      "x": 969,
+      "y": 1490.5492605170925,
       "label": 14,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p15",
-      "x": 361,
-      "y": 394,
+      "x": 969,
+      "y": 1308.0492605170925,
       "label": 15,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p16",
-      "x": 361,
-      "y": 440,
+      "x": 969,
+      "y": 1125.5492605170925,
       "label": 16,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p17",
-      "x": 361,
-      "y": 488,
+      "x": 969,
+      "y": 943.0492605170925,
       "label": 17,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p18",
-      "x": 361,
-      "y": 534,
+      "x": 969,
+      "y": 760.5492605170925,
       "label": 18,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p19",
-      "x": 418,
-      "y": 534,
+      "x": 1182,
+      "y": 760.5492605170925,
       "label": 19,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p20",
-      "x": 418,
-      "y": 488,
+      "x": 1182,
+      "y": 943.0492605170925,
       "label": 20,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p21",
-      "x": 418,
-      "y": 440,
+      "x": 1182,
+      "y": 1125.5492605170925,
       "label": 21,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p22",
-      "x": 418,
-      "y": 394,
+      "x": 1182,
+      "y": 1308.0492605170925,
       "label": 22,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p23",
-      "x": 418,
-      "y": 346,
+      "x": 1182,
+      "y": 1490.5492605170925,
       "label": 23,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p24",
-      "x": 418,
-      "y": 296,
+      "x": 1182,
+      "y": 1673.0492605170925,
       "label": 24,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p25",
-      "x": 472,
-      "y": 296,
+      "x": 1394.5,
+      "y": 1673.0492605170925,
       "label": 25,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p26",
-      "x": 472,
-      "y": 346,
+      "x": 1394.5,
+      "y": 1490.5492605170925,
       "label": 26,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p27",
-      "x": 472,
-      "y": 394,
+      "x": 1394.5,
+      "y": 1308.0492605170925,
       "label": 27,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p28",
-      "x": 472,
-      "y": 440,
+      "x": 1394.5,
+      "y": 1125.5492605170925,
       "label": 28,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p29",
-      "x": 472,
-      "y": 488,
+      "x": 1394.5,
+      "y": 943.0492605170925,
       "label": 29,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p30",
-      "x": 472,
-      "y": 534,
+      "x": 1394.5,
+      "y": 760.5492605170925,
       "label": 30,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p31",
-      "x": 528,
-      "y": 534,
+      "x": 1607.5,
+      "y": 760.5492605170925,
       "label": 31,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p32",
-      "x": 528,
-      "y": 488,
+      "x": 1607.5,
+      "y": 943.0492605170925,
       "label": 32,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p33",
-      "x": 528,
-      "y": 440,
+      "x": 1607.5,
+      "y": 1125.5492605170925,
       "label": 33,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p34",
-      "x": 528,
-      "y": 394,
+      "x": 1607.5,
+      "y": 1308.0492605170925,
       "label": 34,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p35",
-      "x": 528,
-      "y": 346,
+      "x": 1607.5,
+      "y": 1490.5492605170925,
       "label": 35,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p36",
-      "x": 528,
-      "y": 296,
+      "x": 1607.5,
+      "y": 1673.0492605170925,
       "label": 36,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p37",
-      "x": 585,
-      "y": 296,
+      "x": 1820.5,
+      "y": 1673.0492605170925,
       "label": 37,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p38",
-      "x": 585,
-      "y": 346,
+      "x": 1820.5,
+      "y": 1490.5492605170925,
       "label": 38,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p39",
-      "x": 585,
-      "y": 394,
+      "x": 1820.5,
+      "y": 1308.0492605170925,
       "label": 39,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p40",
-      "x": 585,
-      "y": 440,
+      "x": 1820.5,
+      "y": 1125.5492605170925,
       "label": 40,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p41",
-      "x": 585,
-      "y": 488,
+      "x": 1820.5,
+      "y": 943.0492605170925,
       "label": 41,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p42",
-      "x": 585,
-      "y": 534,
+      "x": 1820.5,
+      "y": 760.5492605170925,
       "label": 42,
-      "source": "auto"
+      "source": "manual"
     }
   ],
   "numbering": {
@@ -317,5 +317,20 @@
     "center": null
   },
   "zones": [],
-  "updatedAt": "2026-12-16T12:50:55.947Z"
+  "detection": {
+    "tool": "pdf2room",
+    "model": {
+      "long": 182,
+      "short": 91
+    },
+    "teacherDesk": {
+      "x": 436.5,
+      "y": 923
+    },
+    "options": {
+      "seats": "tables",
+      "everyOtherRow": false
+    }
+  },
+  "updatedAt": "2026-12-21T11:24:26.444Z"
 }

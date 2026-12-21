@@ -16,149 +16,149 @@
     {
       "id": "p1",
       "x": 1360,
-      "y": 759,
+      "y": 722.2256257391125,
       "label": 1,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p2",
       "x": 1360,
-      "y": 913.5,
+      "y": 876.7256257391125,
       "label": 2,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p3",
       "x": 1360,
-      "y": 1068.5,
+      "y": 1031.7256257391125,
       "label": 3,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p4",
       "x": 1360,
-      "y": 1223,
+      "y": 1186.2256257391125,
       "label": 4,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p5",
       "x": 1360,
-      "y": 1378,
+      "y": 1341.2256257391125,
       "label": 5,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p6",
       "x": 1360,
-      "y": 1532.5,
+      "y": 1495.7256257391125,
       "label": 6,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p7",
       "x": 1360,
-      "y": 1687.5,
+      "y": 1650.7256257391125,
       "label": 7,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p8",
       "x": 1179.5,
-      "y": 1687.5,
+      "y": 1650.7256257391125,
       "label": 8,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p9",
       "x": 1179.5,
-      "y": 1532.5,
+      "y": 1495.7256257391125,
       "label": 9,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p10",
       "x": 1179.5,
-      "y": 1378,
+      "y": 1341.2256257391125,
       "label": 10,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p11",
       "x": 1179.5,
-      "y": 1223,
+      "y": 1186.2256257391125,
       "label": 11,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p12",
       "x": 1179.5,
-      "y": 1068.5,
+      "y": 1031.7256257391125,
       "label": 12,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p13",
       "x": 1179.5,
-      "y": 913.5,
+      "y": 876.7256257391125,
       "label": 13,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p14",
       "x": 1179.5,
-      "y": 759,
+      "y": 722.2256257391125,
       "label": 14,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p15",
       "x": 999,
-      "y": 913.5,
+      "y": 876.7256257391125,
       "label": 15,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p16",
       "x": 999,
-      "y": 1068.5,
+      "y": 1031.7256257391125,
       "label": 16,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p17",
       "x": 999,
-      "y": 1223,
+      "y": 1186.2256257391125,
       "label": 17,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p18",
       "x": 999,
-      "y": 1378,
+      "y": 1341.2256257391125,
       "label": 18,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p19",
       "x": 999,
-      "y": 1532.5,
+      "y": 1495.7256257391125,
       "label": 19,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p20",
       "x": 818.5,
-      "y": 1300.5,
+      "y": 1263.7256257391125,
       "label": 20,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p21",
       "x": 818.5,
-      "y": 1146,
+      "y": 1109.2256257391125,
       "label": 21,
-      "source": "auto"
+      "source": "manual"
     }
   ],
   "numbering": {
@@ -182,6 +182,6 @@
       "everyOtherRow": false
     }
   },
-  "updatedAt": "2026-12-21T10:11:50.068Z",
+  "updatedAt": "2026-12-21T11:26:28.000Z",
   "comment": "Document \"Horaire examens au 15 décembre 2026.xlsx\" note 23 places"
 }

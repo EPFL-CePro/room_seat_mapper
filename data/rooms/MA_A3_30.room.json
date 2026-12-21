@@ -15,213 +15,213 @@
   "points": [
     {
       "id": "p1",
-      "x": 633.5,
+      "x": 590.0224270729143,
       "y": 1563.5,
       "label": 1,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p2",
-      "x": 826,
+      "x": 782.5224270729143,
       "y": 1563.5,
       "label": 2,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p3",
-      "x": 1019,
+      "x": 975.5224270729143,
       "y": 1563.5,
       "label": 3,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p4",
-      "x": 1212,
+      "x": 1168.5224270729143,
       "y": 1563.5,
       "label": 4,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p5",
-      "x": 1404.5,
+      "x": 1361.0224270729143,
       "y": 1563.5,
       "label": 5,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p6",
-      "x": 1597.5,
+      "x": 1554.0224270729143,
       "y": 1563.5,
       "label": 6,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p7",
-      "x": 1597.5,
+      "x": 1554.0224270729143,
       "y": 1338.5,
       "label": 7,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p8",
-      "x": 1404.5,
+      "x": 1361.0224270729143,
       "y": 1338.5,
       "label": 8,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p9",
-      "x": 1212,
+      "x": 1168.5224270729143,
       "y": 1338.5,
       "label": 9,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p10",
-      "x": 1019,
+      "x": 975.5224270729143,
       "y": 1338.5,
       "label": 10,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p11",
-      "x": 826,
+      "x": 782.5224270729143,
       "y": 1338.5,
       "label": 11,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p12",
-      "x": 633.5,
+      "x": 590.0224270729143,
       "y": 1338.5,
       "label": 12,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p13",
-      "x": 633.5,
+      "x": 590.0224270729143,
       "y": 1113.5,
       "label": 13,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p14",
-      "x": 826,
+      "x": 782.5224270729143,
       "y": 1113.5,
       "label": 14,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p15",
-      "x": 1019,
+      "x": 975.5224270729143,
       "y": 1113.5,
       "label": 15,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p16",
-      "x": 1212,
+      "x": 1168.5224270729143,
       "y": 1113.5,
       "label": 16,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p17",
-      "x": 1404.5,
+      "x": 1361.0224270729143,
       "y": 1113.5,
       "label": 17,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p18",
-      "x": 1597.5,
+      "x": 1554.0224270729143,
       "y": 1113.5,
       "label": 18,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p19",
-      "x": 1597.5,
+      "x": 1554.0224270729143,
       "y": 888.5,
       "label": 19,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p20",
-      "x": 1404.5,
+      "x": 1361.0224270729143,
       "y": 888.5,
       "label": 20,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p21",
-      "x": 1212,
+      "x": 1168.5224270729143,
       "y": 888.5,
       "label": 21,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p22",
-      "x": 1019,
+      "x": 975.5224270729143,
       "y": 888.5,
       "label": 22,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p23",
-      "x": 826,
+      "x": 782.5224270729143,
       "y": 888.5,
       "label": 23,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p24",
-      "x": 633.5,
+      "x": 590.0224270729143,
       "y": 888.5,
       "label": 24,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p25",
-      "x": 633.5,
+      "x": 590.0224270729143,
       "y": 663.5,
       "label": 25,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p26",
-      "x": 826,
+      "x": 782.5224270729143,
       "y": 663.5,
       "label": 26,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p27",
-      "x": 1019,
+      "x": 975.5224270729143,
       "y": 663.5,
       "label": 27,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p28",
-      "x": 1212,
+      "x": 1168.5224270729143,
       "y": 663.5,
       "label": 28,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p29",
-      "x": 1404.5,
+      "x": 1361.0224270729143,
       "y": 663.5,
       "label": 29,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p30",
-      "x": 1597.5,
+      "x": 1554.0224270729143,
       "y": 663.5,
       "label": 30,
-      "source": "auto"
+      "source": "manual"
     }
   ],
   "numbering": {
@@ -248,5 +248,5 @@
       "everyOtherRow": false
     }
   },
-  "updatedAt": "2026-12-17T14:36:40.841Z"
+  "updatedAt": "2026-12-21T11:26:49.074Z"
 }

@@ -15,143 +15,143 @@
   "points": [
     {
       "id": "p1",
-      "x": 1137,
+      "x": 1138.3954714874735,
       "y": 526,
       "label": 1,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p2",
-      "x": 1137,
+      "x": 1138.3954714874735,
       "y": 547,
       "label": 2,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p3",
-      "x": 1137,
+      "x": 1138.3954714874735,
       "y": 573.5,
       "label": 3,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p4",
-      "x": 1137,
-      "y": 618.5,
+      "x": 1138.3954714874735,
+      "y": 623.7330180780252,
       "label": 4,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p5",
-      "x": 1137,
+      "x": 1138.3954714874735,
       "y": 644.5,
       "label": 5,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p6",
-      "x": 1137,
-      "y": 667.5,
+      "x": 1138.3954714874735,
+      "y": 670.2909429749468,
       "label": 6,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p7",
-      "x": 1137,
-      "y": 691,
+      "x": 1138.3954714874735,
+      "y": 693.4420751030785,
       "label": 7,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p8",
-      "x": 1137,
-      "y": 745,
+      "x": 1138.3954714874735,
+      "y": 751.6284895654986,
       "label": 8,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p9",
-      "x": 1137,
-      "y": 770,
+      "x": 1138.3954714874735,
+      "y": 775.5818859498936,
       "label": 9,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p10",
-      "x": 1137,
-      "y": 797,
+      "x": 1138.3954714874735,
+      "y": 798.7443393593418,
       "label": 10,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p11",
-      "x": 1162.5,
-      "y": 797,
+      "x": 1165.3505920317364,
+      "y": 798.7443393593418,
       "label": 11,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p12",
-      "x": 1162.5,
-      "y": 770,
+      "x": 1165.3505920317364,
+      "y": 775.5818859498936,
       "label": 12,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p13",
-      "x": 1162.5,
-      "y": 745,
+      "x": 1165.3505920317364,
+      "y": 751.6284895654986,
       "label": 13,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p14",
-      "x": 1162.5,
-      "y": 691,
+      "x": 1165.3505920317364,
+      "y": 693.4420751030785,
       "label": 14,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p15",
-      "x": 1162.5,
-      "y": 667.5,
+      "x": 1165.3505920317364,
+      "y": 670.2909429749468,
       "label": 15,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p16",
-      "x": 1162.5,
+      "x": 1165.3505920317364,
       "y": 644.5,
       "label": 16,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p17",
-      "x": 1162.5,
-      "y": 618.5,
+      "x": 1165.3505920317364,
+      "y": 623.7330180780252,
       "label": 17,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p18",
-      "x": 1162.5,
+      "x": 1165.3505920317364,
       "y": 573.5,
       "label": 18,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p19",
-      "x": 1162.5,
+      "x": 1165.3505920317364,
       "y": 547,
       "label": 19,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p20",
-      "x": 1162.5,
+      "x": 1165.3505920317364,
       "y": 526,
       "label": 20,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p21",
@@ -177,9 +177,9 @@
     {
       "id": "p24",
       "x": 1192,
-      "y": 618.5,
+      "y": 623.7330180780252,
       "label": 24,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p25",
@@ -191,72 +191,72 @@
     {
       "id": "p26",
       "x": 1192,
-      "y": 667.5,
+      "y": 670.2909429749468,
       "label": 26,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p27",
       "x": 1192,
-      "y": 691,
+      "y": 693.4420751030785,
       "label": 27,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p28",
       "x": 1192,
-      "y": 745,
+      "y": 751.6284895654986,
       "label": 28,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p29",
       "x": 1192,
-      "y": 770,
+      "y": 775.5818859498936,
       "label": 29,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p30",
       "x": 1192,
-      "y": 797,
+      "y": 798.7443393593418,
       "label": 30,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p31",
       "x": 1219,
-      "y": 797,
+      "y": 798.7443393593418,
       "label": 31,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p32",
       "x": 1219,
-      "y": 770,
+      "y": 775.5818859498936,
       "label": 32,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p33",
       "x": 1219,
-      "y": 745,
+      "y": 751.6284895654986,
       "label": 33,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p34",
       "x": 1219,
-      "y": 691,
+      "y": 693.4420751030785,
       "label": 34,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p35",
       "x": 1219,
-      "y": 667.5,
+      "y": 670.2909429749468,
       "label": 35,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p36",
@@ -268,9 +268,9 @@
     {
       "id": "p37",
       "x": 1219,
-      "y": 618.5,
+      "y": 623.7330180780252,
       "label": 37,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p38",
@@ -317,9 +317,9 @@
     {
       "id": "p44",
       "x": 1246,
-      "y": 618.5,
+      "y": 623.7330180780252,
       "label": 44,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p45",
@@ -331,72 +331,72 @@
     {
       "id": "p46",
       "x": 1246,
-      "y": 667.5,
+      "y": 670.2909429749468,
       "label": 46,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p47",
       "x": 1246,
-      "y": 691,
+      "y": 693.4420751030785,
       "label": 47,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p48",
       "x": 1246,
-      "y": 745,
+      "y": 751.6284895654986,
       "label": 48,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p49",
       "x": 1246,
-      "y": 770,
+      "y": 775.5818859498936,
       "label": 49,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p50",
       "x": 1246,
-      "y": 797,
+      "y": 798.7443393593418,
       "label": 50,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p51",
       "x": 1273,
-      "y": 797,
+      "y": 798.7443393593418,
       "label": 51,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p52",
       "x": 1273,
-      "y": 770,
+      "y": 775.5818859498936,
       "label": 52,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p53",
       "x": 1273,
-      "y": 745,
+      "y": 751.6284895654986,
       "label": 53,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p54",
       "x": 1273,
-      "y": 691,
+      "y": 693.4420751030785,
       "label": 54,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p55",
       "x": 1273,
-      "y": 667.5,
+      "y": 670.2909429749468,
       "label": 55,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p56",
@@ -408,9 +408,9 @@
     {
       "id": "p57",
       "x": 1273,
-      "y": 618.5,
+      "y": 623.7330180780252,
       "label": 57,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p58",
@@ -443,5 +443,5 @@
     "center": null
   },
   "zones": [],
-  "updatedAt": "2026-12-16T11:14:34.206Z"
+  "updatedAt": "2026-12-21T11:31:34.293Z"
 }

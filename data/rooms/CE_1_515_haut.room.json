@@ -29,10 +29,10 @@
     },
     {
       "id": "p3",
-      "x": 502,
+      "x": 500,
       "y": 507.5,
       "label": 3,
-      "source": "auto"
+      "source": "manual"
     },
     {
       "id": "p4",
@@ -252,5 +252,5 @@
       "everyOtherRow": false
     }
   },
-  "updatedAt": "2026-12-18T10:02:29.511Z"
+  "updatedAt": "2026-12-21T11:10:34.046Z"
 }
