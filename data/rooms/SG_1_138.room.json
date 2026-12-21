@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "id": "SG_1138",
+  "id": "SG_1_138",
   "image": {
-    "file": "SG_1138.webp",
+    "file": "SG_1_138.webp",
     "width": 2136,
     "height": 2344
   },
@@ -695,5 +695,6 @@
     "center": null
   },
   "zones": [],
-  "updatedAt": "2026-12-17T15:28:27.210Z"
+  "updatedAt": "2026-12-21T10:18:11.042Z",
+  "comment": "Le document \"Horaire examens au 15 décembre 2026.xlsx\" indique 93 sieges"
 }
