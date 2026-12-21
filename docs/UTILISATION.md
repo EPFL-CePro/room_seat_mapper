@@ -56,9 +56,20 @@ Le dossier choisi doit contenir `images/`. Les salles sans `rooms/<salle>.room.j
   `room.json`, champ `comment`, conservé si la détection est relancée) et état de l'enregistrement.
 
 ### Déplacer la vue
-Molette ou pincement : zoom sous le curseur · glisser avec le bouton **✋** de la barre d'outils (touche H), le bouton du milieu, ou **Espace** +
-glisser : déplacer · double-clic ou **Ajuster** : tout afficher · `+` `-` `0` et les flèches quand le plan a le focus.
-Les pastilles gardent la même taille à l'écran quel que soit le zoom.
+
+| Geste / touche | Effet |
+|---|---|
+| **Ctrl+molette** (ou pincement du pavé tactile) | zoom sous le curseur |
+| Molette · Maj+molette (ou glisser à deux doigts) | défiler verticalement · horizontalement |
+| Bouton du milieu, **Espace** + glisser, outil **✋** (H) | déplacer la vue |
+| `+` `−` (ou les boutons) | zoom avant / arrière (pas de √2) |
+| `1` · `2` | 100 % (1 pixel du plan = 1 pixel écran) · 50 % |
+| `3` · `4` | cadrer la sélection · toutes les places |
+| `5` (ou `0`), **Ajuster**, double-clic | page entière, ajustée à la fenêtre (et le reste quand on redimensionne la fenêtre) |
+| `` ` `` | zoom précédent |
+| Flèches (sans sélection) · **Ctrl+flèches** | défiler (avec une sélection, les flèches la déplacent) |
+
+Le zoom courant s'affiche à côté d'**Ajuster**. Les pastilles gardent la même taille à l'écran quel que soit le zoom.
 
 ### Changer de salle
 Cliquer dans la liste, boutons ◀ ▶ ou **Page préc. / Page suiv.** (ils suivent le filtre et la recherche).

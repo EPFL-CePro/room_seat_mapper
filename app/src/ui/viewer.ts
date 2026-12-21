@@ -10,6 +10,8 @@ import { fitView, imageToScreen, panBy, scaleLimits, screenToImage, zoomAt, type
 export const MARKER_RADIUS = 11; // px CSS
 const PICK_COLOR = "#1f9d55";
 const KEY_PAN = 60;
+/** Pas de zoom des touches et boutons (comme Inkscape : √2, deux pas = ×2). */
+export const ZOOM_STEP = Math.SQRT2;
 
 const TRANSFORM_COLOR = "#1e6edc";
 
@@ -92,6 +94,7 @@ export class Viewer {
     this.bitmap?.close();
     this.bitmap = bitmap;
     this.room = room;
+    this.history = [];
     this.fit();
   }
 
@@ -100,6 +103,12 @@ export class Viewer {
     this.room = room;
     this.invalidate();
   }
+
+  /** Appelé quand l'échelle change (affichage du pourcentage). */
+  onZoom: ((scale: number | null) => void) | null = null;
+  private lastScale: number | null = null;
+  /** Vues précédentes (zooms « discrets » : touches, boutons, ajuster…) pour revenir en arrière (touche `). */
+  private history: View[] = [];
 
   get currentView(): View | null {
     return this.view;
@@ -114,11 +123,69 @@ export class Viewer {
     this.invalidate();
   }
 
+  /** Ajuster à la fenêtre, en gardant la vue précédente dans l'historique. */
+  fitPage(): void {
+    this.remember();
+    this.fit();
+  }
+
   zoomBy(factor: number, sx = this.css.w / 2, sy = this.css.h / 2): void {
     if (!this.view || !this.bitmap) return;
     this.fitted = false;
     this.view = zoomAt(this.view, sx, sy, factor, this.limits(this.bitmap));
     this.invalidate();
+  }
+
+  /** Zoom d'un pas (touches, boutons), mémorisé pour « vue précédente ». */
+  zoomStep(dir: 1 | -1, sx?: number, sy?: number): void {
+    this.remember();
+    this.zoomBy(dir > 0 ? ZOOM_STEP : 1 / ZOOM_STEP, sx, sy);
+  }
+
+  /** Échelle donnée (1 = 1 pixel image par pixel écran), centrée sur le même point. */
+  zoomTo(scale: number): void {
+    if (!this.view) return;
+    this.remember();
+    this.zoomBy(scale / this.view.scale);
+  }
+
+  /** Cadre un rectangle de l'image (avec une marge en px écran) : zoom sur la sélection, sur toutes les places. */
+  zoomToRect(x0: number, y0: number, x1: number, y1: number, margin = 48): void {
+    if (!this.view || !this.bitmap) return;
+    this.remember();
+    const w = Math.max(x1 - x0, 1);
+    const h = Math.max(y1 - y0, 1);
+    const lim = this.limits(this.bitmap);
+    const scale = Math.min(lim.max, Math.max(lim.min, Math.min((this.css.w - 2 * margin) / w, (this.css.h - 2 * margin) / h)));
+    this.fitted = false;
+    this.view = { scale, tx: this.css.w / 2 - ((x0 + x1) / 2) * scale, ty: this.css.h / 2 - ((y0 + y1) / 2) * scale };
+    this.invalidate();
+  }
+
+  /** Défilement (px écran) : molette, Ctrl+flèches. */
+  scrollBy(dx: number, dy: number): void {
+    if (!this.view) return;
+    this.fitted = false;
+    this.view = panBy(this.view, dx, dy);
+    this.invalidate();
+  }
+
+  /** Revient à la vue d'avant le dernier zoom discret (Inkscape : `). */
+  previousZoom(): boolean {
+    const v = this.history.pop();
+    if (!v || !this.view) return false;
+    this.fitted = false;
+    this.view = v;
+    this.invalidate();
+    return true;
+  }
+
+  private remember(): void {
+    if (!this.view) return;
+    const last = this.history[this.history.length - 1];
+    if (last && last.scale === this.view.scale && last.tx === this.view.tx && last.ty === this.view.ty) return;
+    this.history.push({ ...this.view });
+    if (this.history.length > 30) this.history.shift();
   }
 
   invalidate(): void {
@@ -158,11 +225,22 @@ export class Viewer {
     return { sx, sy, x, y, shiftKey: e.shiftKey, altKey: e.altKey, button: e.button, detail: e.detail };
   }
 
+  /**
+   * Comme Inkscape : molette = défilement vertical, Maj+molette = horizontal, Ctrl+molette = zoom sous le curseur
+   * (le pincement d'un pavé tactile arrive aussi en Ctrl+molette ; le glisser à deux doigts défile).
+   */
   private onWheel(e: WheelEvent): void {
     e.preventDefault();
-    const unit = e.deltaMode === 1 ? 16 : 1;
-    const p = this.pos(e);
-    this.zoomBy(Math.exp(-e.deltaY * unit * (e.ctrlKey ? 0.01 : 0.0015)), p.x, p.y);
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? this.css.h : 1;
+    if (e.ctrlKey || e.metaKey) {
+      const p = this.pos(e);
+      this.zoomBy(Math.exp(-e.deltaY * unit * 0.0035), p.x, p.y);
+      return;
+    }
+    let dx = -e.deltaX * unit;
+    let dy = -e.deltaY * unit;
+    if (e.shiftKey && dx === 0) [dx, dy] = [dy, 0]; // Maj+molette : horizontal (si le navigateur ne l'a pas déjà fait)
+    this.scrollBy(dx, dy);
   }
 
   private onDown(e: PointerEvent): void {
@@ -232,20 +310,19 @@ export class Viewer {
       e.preventDefault();
       return;
     }
-    if (e.ctrlKey || e.metaKey || e.altKey || !this.view) return;
+    // flèches et touches de zoom : gérées par l'application (main.ts), pour ne pas faire double emploi avec le
+    // déplacement de la sélection au clavier
+  }
+
+  /** Défilement au clavier d'un cran (flèches sans sélection, Ctrl+flèches). */
+  scrollKey(key: string): boolean {
     const pan: Record<string, [number, number]> = {
       ArrowLeft: [KEY_PAN, 0], ArrowRight: [-KEY_PAN, 0], ArrowUp: [0, KEY_PAN], ArrowDown: [0, -KEY_PAN],
     };
-    if (e.key in pan) {
-      const [dx, dy] = pan[e.key]!;
-      this.fitted = false;
-      this.view = panBy(this.view, dx, dy);
-      this.invalidate();
-    } else if (e.key === "+" || e.key === "=") this.zoomBy(1.25);
-    else if (e.key === "-") this.zoomBy(1 / 1.25);
-    else if (e.key === "0") this.fit();
-    else return;
-    e.preventDefault();
+    const d = pan[key];
+    if (!d) return false;
+    this.scrollBy(d[0], d[1]);
+    return true;
   }
 
   private drawArrow(x0: number, y0: number, x1: number, y1: number): void {
@@ -275,6 +352,11 @@ export class Viewer {
   }
 
   private draw(): void {
+    const sc = this.view?.scale ?? null;
+    if (sc !== this.lastScale) {
+      this.lastScale = sc;
+      this.onZoom?.(sc);
+    }
     const { w, h, dpr } = this.css;
     const ctx = this.ctx;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

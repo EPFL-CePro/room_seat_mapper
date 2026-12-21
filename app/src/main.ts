@@ -465,9 +465,27 @@ $("open-fsa").addEventListener("click", () => void openWithFsa());
 if (fsaSupported()) $("open-fsa").hidden = false;
 $<HTMLInputElement>("pick-dir").addEventListener("change", (e) => void loadFiles((e.target as HTMLInputElement).files));
 $<HTMLInputElement>("pick-files").addEventListener("change", (e) => void loadFiles((e.target as HTMLInputElement).files));
-$("zoom-in").addEventListener("click", () => viewer.zoomBy(1.25));
-$("zoom-out").addEventListener("click", () => viewer.zoomBy(1 / 1.25));
-$("zoom-fit").addEventListener("click", () => viewer.fit());
+$("zoom-in").addEventListener("click", () => viewer.zoomStep(1));
+$("zoom-out").addEventListener("click", () => viewer.zoomStep(-1));
+$("zoom-fit").addEventListener("click", () => viewer.fitPage());
+viewer.onZoom = (scale) => {
+  $("zoom-level").textContent = scale === null ? "" : `${Math.round(scale * 100)} %`;
+};
+
+/** Zoom sur un ensemble de places (touche 3 : la sélection ; 4 : toutes). */
+function zoomToPoints(onlySelected: boolean): void {
+  const s = current?.session;
+  if (!s) return;
+  const pts = s.room.points.filter((p) => !onlySelected || s.selection.has(p.id));
+  if (pts.length === 0) {
+    if (onlySelected) setMessage("Rien de sélectionné : la touche 3 cadre la sélection.");
+    else viewer.fitPage();
+    return;
+  }
+  const xs = pts.map((p) => p.x);
+  const ys = pts.map((p) => p.y);
+  viewer.zoomToRect(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys));
+}
 $("undo").addEventListener("click", () => current?.session.undo());
 $("redo").addEventListener("click", () => current?.session.redo());
 $("prev-room").addEventListener("click", () => void gotoNeighbor(-1));
@@ -498,6 +516,9 @@ document.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   if (!mod && !e.altKey && tools.handleKey(e)) { e.preventDefault(); return; }
   if (arrange.handleKey(e)) { e.preventDefault(); return; }
+  // vue, comme Inkscape : flèches sans sélection / Ctrl+flèches = défiler ; + − = zoom ; 1 = 1:1, 2 = 1:2,
+  // 3 = sélection, 4 = toutes les places, 5 (ou 0) = page entière, ` = zoom précédent
+  if (!e.altKey && (mod || !current?.session.selection.size) && viewer.scrollKey(e.key)) { e.preventDefault(); return; }
   if (mod && k === "z") { e.shiftKey ? current?.session.redo() : current?.session.undo(); }
   else if (mod && k === "y") current?.session.redo();
   else if (mod && k === "a") tools.selectAll();
@@ -512,6 +533,14 @@ document.addEventListener("keydown", (e) => {
   else if (k === "h") tools.setTool("pan");
   else if (k === "t") tools.setTool("transform");
   else if (k === "i") tools.fillSelection();
+  else if (k === "+" || k === "=") viewer.zoomStep(1);
+  else if (k === "-") viewer.zoomStep(-1);
+  else if (k === "1") viewer.zoomTo(1);
+  else if (k === "2") viewer.zoomTo(0.5);
+  else if (k === "3") zoomToPoints(true);
+  else if (k === "4") zoomToPoints(false);
+  else if (k === "5" || k === "0") viewer.fitPage();
+  else if (k === "`") viewer.previousZoom();
   else if (k === "pageup") void gotoNeighbor(-1);
   else if (k === "pagedown") void gotoNeighbor(1);
   else return;

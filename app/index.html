@@ -44,9 +44,10 @@
           <button id="redo" type="button" title="Rétablir (Ctrl+Maj+Z)" disabled>Rétablir</button>
         </div>
         <div class="group" role="group" aria-label="Zoom">
-          <button id="zoom-out" type="button" aria-label="Zoom arrière">−</button>
-          <button id="zoom-in" type="button" aria-label="Zoom avant">+</button>
-          <button id="zoom-fit" type="button">Ajuster</button>
+          <button id="zoom-out" type="button" aria-label="Zoom arrière" title="Zoom arrière (−)">−</button>
+          <button id="zoom-in" type="button" aria-label="Zoom avant" title="Zoom avant (+)">+</button>
+          <button id="zoom-fit" type="button" title="Ajuster à la fenêtre (5)">Ajuster</button>
+          <span id="zoom-level" class="zoom-level" title="Zoom — Ctrl+molette ou + − ; 1 : 100 %, 2 : 50 %, 3 : sélection, 4 : toutes les places, 5 : page entière, ` : zoom précédent"></span>
         </div>
         <div class="group" role="group" aria-label="Navigation">
           <button id="prev-room" type="button" title="Salle précédente (Page préc.)">◀</button>
@@ -122,7 +123,8 @@
         Sélection : clic, Maj+clic, glisser pour encadrer ; Suppr. supprime ; glisser déplace (Maj : à l'horizontale ou à la verticale).
         Ajouter : clic (entre deux places consécutives : numérotée entre elles).
         2 places sélectionnées + I : ajoute les places manquantes entre elles.
-        Molette : zoom ; Espace + glisser : déplacer la vue. <span class="legend-manual">Violet = place saisie à la main.</span>
+        Ctrl+molette : zoom ; molette : défiler (Maj : de côté) ; Espace + glisser ou bouton du milieu : déplacer la vue ;
+        5 : page entière, 3 : sélection. <span class="legend-manual">Violet = place saisie à la main.</span>
       </p>
     </aside>
   </main>

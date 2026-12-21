@@ -23,7 +23,7 @@ body { background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans
 .btn { background: var(--accent); color: var(--accent-text); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; }
 .btn.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
 .btn:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
-.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 260px 1fr 240px; }
+.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 260px 1fr 240px; grid-template-rows: minmax(0, 1fr); }
 .side, .details { background: var(--panel); border-right: 1px solid var(--border); padding: 12px; overflow: auto; }
 .details { border-right: 0; border-left: 1px solid var(--border); }
 .details h2 { font-size: 14px; margin: 0 0 8px; }
@@ -40,12 +40,14 @@ input[type="search"], select { padding: 6px 8px; border: 1px solid var(--border)
 .badge { font-size: 11px; padding: 1px 7px; border-radius: 999px; color: #fff; }
 .s-todo { background: var(--s-todo); } .s-done { background: var(--s-done); }
 .empty { color: var(--muted); }
-.stage { display: flex; flex-direction: column; min-width: 0; }
+/* min-height: 0 + overflow : la taille en pixels du canevas ne doit pas agrandir la colonne (sinon elle grandit avec
+   la fenêtre mais ne rétrécit plus, et « Ajuster » cadre sur une zone plus haute que l'écran) */
+.stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
 .tools { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .tools button { padding: 4px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; cursor: pointer; }
 .message { color: var(--muted); }
 .statusline { flex: none; height: 3.2em; padding: 4px 12px; overflow: auto; background: var(--panel); border-bottom: 1px solid var(--border); font-size: 13px; line-height: 1.35; }
-canvas { flex: 1; min-height: 0; width: 100%; display: block; background: var(--canvas-bg); cursor: grab; touch-action: none; }
+canvas { flex: 1 1 0; min-height: 0; width: 100%; display: block; background: var(--canvas-bg); cursor: grab; touch-action: none; }
 canvas.grabbing { cursor: grabbing; }
 @media (max-width: 800px) {
   .layout { grid-template-columns: 1fr; grid-template-rows: 180px 1fr auto; }
@@ -99,3 +101,4 @@ canvas[data-tool="bench"], canvas[data-tool="center"] { cursor: crosshair; }
 .hint.small { margin-top: 8px; }
 .details button.danger:not(:disabled) { color: #b3261e; border-color: #e3a7a1; }
 .details button.danger:not(:disabled):hover { background: #fbeceb; }
+.tools .zoom-level { min-width: 3.6em; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; align-self: center; }
